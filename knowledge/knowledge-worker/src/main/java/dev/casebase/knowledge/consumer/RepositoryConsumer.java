@@ -18,9 +18,7 @@ public class RepositoryConsumer {
         this.repositories = repositories;
     }
 
-    /** One at a time, and with the same long poll interval as the other listener of repositories. */
-    @KafkaListener(id = REPOSITORIES, topics = "casebase.repo.sync-requested.v1", concurrency = "1",
-        properties = "max.poll.interval.ms=3600000")
+    @KafkaListener(id = REPOSITORIES, topics = "casebase.repo.sync-requested.v1", concurrency = "1")
     void onSyncRequested(String message) {
         consumer.consume(REPOSITORIES, message, RepoSyncRequested.class, e -> repositories.sync(e.repositoryId()));
     }

@@ -101,4 +101,10 @@ class TriageApiTest {
             .andExpect(status().isCreated());
         mvc.perform(get("/eval-runs")).andExpect(jsonPath("$.content[0].metrics['hit@5']").value(0.5));
     }
+
+    @Test
+    void showsHowItIsConfigured() throws Exception {
+        mvc.perform(get("/status")).andExpect(jsonPath("$.chatModel").value("fake"))
+            .andExpect(jsonPath("$.webhookRepos[0]").value("acme/shop"));
+    }
 }

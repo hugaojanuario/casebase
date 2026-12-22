@@ -5,7 +5,13 @@ spring:
     import: classpath:knowledge-core.yml, optional:file:.env[.properties]
   flyway:
     enabled: false                 # knowledge-api owns the migrations
+  http:
+    clients:
+      read-timeout: ${EMBEDDING_TIMEOUT:5m}   # nobody waits for the worker, and a CPU is slow
   kafka:
+    consumer:
+      properties:
+        max.poll.interval.ms: 3600000   # a whole repository, or a long queue without a GPU, may take many minutes
     listener:
       ack-mode: record
       concurrency: ${WORKER_CONCURRENCY:3}

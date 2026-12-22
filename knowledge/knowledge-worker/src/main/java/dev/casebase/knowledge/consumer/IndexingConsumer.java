@@ -42,9 +42,7 @@ public class IndexingConsumer {
         consumer.consume("case-reindexer", message, ReindexRequested.class, e -> indexing.indexCase(e.sourceId()));
     }
 
-    /** A whole repository may take many minutes, so this listener has a longer poll interval. */
-    @KafkaListener(id = REPOS, topics = "casebase.repo.updated.v1", concurrency = "1",
-        properties = "max.poll.interval.ms=3600000")
+    @KafkaListener(id = REPOS, topics = "casebase.repo.updated.v1", concurrency = "1")
     void onRepoUpdated(String message) {
         consumer.consume(REPOS, message, RepoUpdated.class,
             e -> log.info("{}: {} files indexed", e.repo(), indexing.indexRepo(e.repo())));

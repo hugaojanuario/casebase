@@ -87,7 +87,7 @@ services:
     image: ollama/ollama:0.40.25
     environment:
       OLLAMA_HOST: ollama
-    entrypoint: [ "sh", "-c", "ollama pull bge-m3 && ollama pull ${CHAT_MODEL:-qwen2.5:3b}" ]
+    entrypoint: [ "sh", "-c", "ollama pull bge-m3 && { [ ${CHAT_PROVIDER:-ollama} != ollama ] || ollama pull ${CHAT_MODEL:-qwen2.5:3b}; }" ]
     depends_on:
       ollama:
         condition: service_healthy
@@ -157,6 +157,7 @@ services:
       CASEBASE_API_KEY: ${CASEBASE_API_KEY}
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS}
       CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:3b}
+      CHAT_PROVIDER: ${CHAT_PROVIDER:-ollama}   # none: only the assistants of the team make the diagnosis
       DB_HOST: db
       TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD}
       KAFKA_SERVERS: kafka:19092
@@ -172,4 +173,15 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8092:8082"
+    restart: unless-stopped
+
+  ui:
+    build: ../../ui
+    depends_on:
+      knowledge-api:
+        condition: service_healthy
+      triage-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8098:8080"
     restart: unless-stopped

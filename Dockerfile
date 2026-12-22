@@ -1,10 +1,11 @@
 # One Dockerfile for every service: docker build --build-arg MODULE=knowledge/knowledge-api .
 # Tests run in CI (they need Docker for Testcontainers), so the image build skips them.
-FROM eclipse-temurin:21-jdk AS build
+# With Maven inside, because the download made by the wrapper is refused to some CI machines.
+FROM maven:3.10.2-eclipse-temurin-21 AS build
 ARG MODULE
 WORKDIR /app
 COPY . .
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -ntp package -DskipTests -pl "$MODULE" -am \
+RUN --mount=type=cache,target=/root/.m2 mvn -q -B -ntp package -DskipTests -pl "$MODULE" -am \
     && java -Djarmode=tools -jar "$MODULE"/target/*.jar extract --layers --launcher --destination /extracted
 
 # Only attached by the environments that set JAVA_TOOL_OPTIONS=-javaagent (Datadog).

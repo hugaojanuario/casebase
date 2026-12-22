@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import dev.casebase.knowledge.CoreIntegrationTest;
+import dev.casebase.knowledge.FakeEmbeddingClient;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeSearchResultDto;
 import dev.casebase.knowledge.domain.codefile.service.CodeFileService;
 import dev.casebase.knowledge.domain.coderepository.enums.SyncStatus;
@@ -19,6 +20,7 @@ import dev.casebase.knowledge.domain.document.repository.DocumentRepository;
 import dev.casebase.knowledge.domain.search.enums.SearchMode;
 import dev.casebase.knowledge.domain.search.service.CodeSearchService;
 import org.eclipse.jgit.api.Git;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -41,6 +43,8 @@ class RepositorySyncTest {
     CodeFileService files;
     @Autowired
     DocumentRepository documents;
+    @Autowired
+    FakeEmbeddingClient embeddings;
 
     String name;
 
@@ -105,6 +109,24 @@ class RepositorySyncTest {
         service.remove(first.getId());
         assertThat(found("tiger job")).isEmpty();
         assertThat(repositories.existsById(first.getId())).isFalse();
+    }
+
+    @Test
+    void isFoundByTextWhileTheModelIsDown() throws Exception {
+        commit("src/HeronJob.java", "class HeronJob {}");
+        embeddings.down(true);
+        CodeRepository failed = synced(directory.toUri().toString(), null);
+        assertThat(failed.getStatus()).isEqualTo(SyncStatus.FAILED);
+        assertThat(found("heron job")).containsExactly("src/HeronJob.java");
+
+        embeddings.down(false);
+        assertThat(syncAgain(failed.getId()).getStatus()).isEqualTo(SyncStatus.READY);
+        assertThat(search.search("heron job", name, SearchMode.VECTOR, 5)).hasSize(1);
+    }
+
+    @AfterEach
+    void restore() {
+        embeddings.down(false);
     }
 
     @Test
