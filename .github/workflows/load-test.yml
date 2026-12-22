@@ -1,0 +1,59 @@
+name: Load test
+
+on:
+  pull_request:
+    paths: ['load-tests/**', '.github/workflows/load-test.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CASEBASE_API_KEY: ci
+
+jobs:
+  load:
+    name: k6
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      # Leaves knowledge-api running without cache.
+      - uses: ./.github/actions/knowledge-base
+        with:
+          corpus: eval/datasets/search-v1-corpus.txt
+          github-token: ${{ github.token }}
+
+      - name: Load
+        env:
+          CHAT_PROVIDER: none
+        run: |
+          measure() {
+            title=$1; shift
+            { echo "### $title"; echo '```'; load-tests/run.sh "$@" 2>&1 || true; echo '```'; } | tee -a load.md
+          }
+          ready() { curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null "http://localhost:$1/actuator/health"; }
+
+          java -jar triage/triage-service/target/triage-service-*.jar > triage.log 2>&1 &
+          ready 8082
+          measure "Search, text only, no cache" search -e MODE=FULL_TEXT
+          measure "Search, hybrid, no cache" search
+          measure "Triage without model, no cache" triage
+
+          pkill -f knowledge-api; sleep 5
+          java -jar knowledge/knowledge-api/target/knowledge-api-*.jar > api.log 2>&1 &
+          ready 8080
+          measure "Search, hybrid, with cache" search
+          measure "MCP tool, with cache" mcp
+          measure "Triage without model, with cache" triage
+          cat load.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: load
+          path: load.md
+
+      - name: Service logs
+        if: failure()
+        run: tail -n 60 api.log worker.log triage.log
