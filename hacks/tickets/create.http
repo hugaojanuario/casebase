@@ -1,0 +1,9 @@
+### Save a ticket to be triaged by event
+POST {{triageUrl}}/tickets
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "externalRef": "DEMO-1",
+  "description": "The login page stays blank after the session expires."
+}

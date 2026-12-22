@@ -32,9 +32,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 
-@SpringBootTest(properties = {"spring.flyway.enabled=true", "spring.ai.model.embedding=none",
-    "casebase.storage.path=target/test-storage", "casebase.worker.retry.attempts=2",
-    "casebase.worker.retry.initial-interval=50ms"})
+@SpringBootTest(properties = {"spring.flyway.enabled=true", "casebase.cache.enabled=false",
+    "spring.ai.model.embedding=none",
+    "casebase.storage.path=target/test-storage", "casebase.consumer.retry.attempts=2",
+    "casebase.consumer.retry.initial-interval=50ms"})
 @Import({KnowledgeTestConfiguration.class, KafkaTestConfiguration.class})
 class IndexingConsumerTest {
 

@@ -2,6 +2,7 @@ package dev.casebase.knowledge.domain.search.service;
 
 import java.util.List;
 
+import dev.casebase.knowledge.domain.search.ExactTerms;
 import dev.casebase.knowledge.domain.search.QueryVector;
 import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
 import dev.casebase.knowledge.domain.search.enums.SearchMode;
@@ -25,6 +26,7 @@ public class CaseSearchService {
 
     public List<CaseSearchResultDto> search(String query, Stack stack, SearchMode mode, int limit) {
         QueryVector vector = embedder.embed(query, mode);
-        return transaction.execute(tx -> search.search(query, vector, stack, mode, limit));
+        String text = mode == SearchMode.HYBRID && vector.literal() != null ? ExactTerms.of(query) : query;
+        return transaction.execute(tx -> search.search(query, text, vector, stack, mode, limit));
     }
 }

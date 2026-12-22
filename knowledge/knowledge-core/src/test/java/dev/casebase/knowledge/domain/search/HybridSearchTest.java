@@ -73,10 +73,20 @@ class HybridSearchTest {
     @Test
     void aCaseFoundByBothSidesComesFirst() {
         String both = ref();
-        register(both, "Quokka report", "quokka quokka", Stack.JAVA);
+        register(both, "Quokka report", "quokka fails with QK-77", Stack.JAVA);
         register(ref(), "Unrelated", "quokka among many other unrelated words in here", Stack.JAVA);
 
-        assertThat(refs("quokka report", null, SearchMode.HYBRID)).first().isEqualTo(both);
+        assertThat(refs("quokka QK-77", null, SearchMode.HYBRID)).first().isEqualTo(both);
+    }
+
+    @Test
+    void aCaseWaitingForItsVectorsIsStillFound() {
+        String ref = ref();
+        embeddings.down(true);
+        register(ref, "Platypus", "platypus crash", Stack.JAVA);
+        embeddings.down(false);
+
+        assertThat(refs("platypus", null, SearchMode.HYBRID)).contains(ref);
     }
 
     @Test

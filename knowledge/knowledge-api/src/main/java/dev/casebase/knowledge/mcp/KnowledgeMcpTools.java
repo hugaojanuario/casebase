@@ -17,7 +17,7 @@ import dev.casebase.knowledge.domain.supportcase.service.SupportCaseService;
 import dev.casebase.knowledge.domain.tableschema.dtos.TableSchemaResponseDto;
 import dev.casebase.knowledge.domain.tableschema.enums.DatabaseKind;
 import dev.casebase.knowledge.domain.tableschema.service.TableSchemaService;
-import dev.casebase.knowledge.infra.exception.BusinessRuleException;
+import dev.casebase.commons.exception.BusinessRuleException;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
 import org.springframework.ai.mcp.annotation.McpToolParam;

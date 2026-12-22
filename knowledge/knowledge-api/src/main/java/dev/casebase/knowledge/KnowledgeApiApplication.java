@@ -1,9 +1,12 @@
 package dev.casebase.knowledge;
 
+import dev.casebase.commons.config.ApiConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.context.annotation.Import;
 
+@Import(ApiConfig.class)
 @ConfigurationPropertiesScan
 @SpringBootApplication
 public class KnowledgeApiApplication {
@@ -11,5 +14,4 @@ public class KnowledgeApiApplication {
     public static void main(String[] args) {
         SpringApplication.run(KnowledgeApiApplication.class, args);
     }
-
 }

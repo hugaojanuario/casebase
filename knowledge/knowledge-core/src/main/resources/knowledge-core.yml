@@ -16,6 +16,14 @@ spring:
   flyway:
     schemas: knowledge
     default-schema: knowledge
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      ssl:
+        enabled: ${REDIS_SSL:false}
+      timeout: 500ms
+      connect-timeout: 500ms
   kafka:
     bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
     producer:
@@ -32,7 +40,14 @@ spring:
       embedding:
         model: ${EMBEDDING_MODEL:bge-m3}
 
+management:
+  health:
+    redis:
+      enabled: false               # the cache is optional
+
 casebase:
+  cache:
+    enabled: ${CASEBASE_CACHE_ENABLED:true}
   kafka:
     partitions: 3
   embedding:

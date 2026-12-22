@@ -1,6 +1,6 @@
 package dev.casebase.knowledge.domain.system;
 
-import dev.casebase.knowledge.infra.BaseEntity;
+import dev.casebase.commons.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

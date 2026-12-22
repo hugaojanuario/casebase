@@ -14,13 +14,17 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class CaseSearchRepository {
 
-    /** Reciprocal Rank Fusion: each list adds 1 / (60 + position), so scores of different scales never mix. */
+    /**
+     * Reciprocal Rank Fusion: each list adds weight / (60 + position), so scores of different scales never mix. Cases
+     * still waiting for their vectors are matched by all the words, or they would be invisible until then.
+     */
     private static final String SEARCH = """
-        with q as (select any_term_query(:query) as tsq),
+        with q as (select any_term_query(:text) as tsq, any_term_query(:query) as every_word),
         text_hits as (
-            select c.id, row_number() over (order by ts_rank_cd(c.tsv, q.tsq, 1) desc, c.id) as position
+            select c.id, row_number() over (order by ts_rank_cd(c.tsv,
+                       case when c.status = 'REGISTERED' then q.every_word else q.tsq end, 1) desc, c.id) as position
             from cases c, q
-            where :useText and c.tsv @@ q.tsq
+            where :useText and (c.tsv @@ q.tsq or c.status = 'REGISTERED' and c.tsv @@ q.every_word)
               and (cast(:stack as text) is null or c.stack @> array[cast(:stack as text)])
             order by position limit 50
         ),
@@ -37,8 +41,9 @@ public class CaseSearchRepository {
             from nearest group by source_id order by position limit 50
         ),
         fused as (
-            select id, sum(1.0 / (60 + position)) as score
-            from (select * from text_hits union all select * from vector_hits) hits
+            select id, sum(weight / (60 + position)) as score
+            from (select id, position, 0.5 as weight from text_hits
+                  union all select id, position, 1.0 from vector_hits) hits
             group by id order by score desc, id limit :limit
         )
         select c.id, c.external_ref, c.title, c.stack, c.files_changed,
@@ -53,10 +58,11 @@ public class CaseSearchRepository {
         this.jdbc = jdbc;
     }
 
-    public List<CaseSearchResultDto> search(String query, QueryVector vector, Stack stack, SearchMode mode, int limit) {
+    public List<CaseSearchResultDto> search(String query, String text, QueryVector vector, Stack stack, SearchMode mode, int limit) {
         VectorScan.prepare(jdbc);
         return jdbc.sql(SEARCH)
             .param("query", query)
+            .param("text", text)
             .param("useText", mode.usesText())
             .param("useVector", vector.literal() != null)
             .param("vector", vector.literal())

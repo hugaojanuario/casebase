@@ -6,7 +6,7 @@ import dev.casebase.knowledge.domain.savedquery.SavedQuery;
 import dev.casebase.knowledge.domain.savedquery.dtos.SavedQueryRequestDto;
 import dev.casebase.knowledge.domain.savedquery.repository.SavedQueryRepository;
 import dev.casebase.knowledge.domain.tableschema.enums.DatabaseKind;
-import dev.casebase.knowledge.infra.redaction.Redactor;
+import dev.casebase.commons.redaction.Redactor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

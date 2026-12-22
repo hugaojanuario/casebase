@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.casebase.events.EventType;
-import dev.casebase.knowledge.infra.exception.BusinessRuleException;
+import dev.casebase.commons.exception.BusinessRuleException;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;

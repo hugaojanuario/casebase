@@ -19,9 +19,11 @@
 
 	<modules>
 		<module>libs/event-contracts</module>
+		<module>libs/service-commons</module>
 		<module>knowledge/knowledge-core</module>
 		<module>knowledge/knowledge-api</module>
 		<module>knowledge/knowledge-worker</module>
+		<module>triage/triage-service</module>
 		<module>tools/github-importer</module>
 		<module>tools/eval-runner</module>
 	</modules>
@@ -30,6 +32,7 @@
 		<java.version>21</java.version>
 		<spring-ai.version>2.1.1</spring-ai.version>
 		<springdoc.version>3.3.0</springdoc.version>
+		<resilience4j.version>2.4.0</resilience4j.version>
 		<archunit.version>1.5.1</archunit.version>
 	</properties>
 
