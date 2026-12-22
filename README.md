@@ -69,8 +69,8 @@ Every change to the environment runs this same command from zero in [CI](.github
 Connect Claude Code:
 
 ```bash
-claude mcp add --transport http casebase http://localhost:8080/mcp --header "X-API-Key: change-me"
-claude mcp add --transport http casebase-triage http://localhost:8082/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase http://127.0.0.1:8080/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase-triage http://127.0.0.1:8082/mcp --header "X-API-Key: change-me"
 ```
 
 Build and test everything with `./mvnw verify` (Java 21 and Docker). To load public issues, see [eval/README.md](eval/README.md).

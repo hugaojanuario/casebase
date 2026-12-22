@@ -63,8 +63,8 @@ Toda mudança no ambiente roda esse mesmo comando do zero no [CI](.github/workfl
 Conectar o Claude Code:
 
 ```bash
-claude mcp add --transport http casebase http://localhost:8080/mcp --header "X-API-Key: change-me"
-claude mcp add --transport http casebase-triage http://localhost:8082/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase http://127.0.0.1:8080/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase-triage http://127.0.0.1:8082/mcp --header "X-API-Key: change-me"
 ```
 
 `./mvnw verify` compila e testa tudo (Java 21 e Docker). Para carregar issues públicas, veja [eval/README.md](eval/README.md). Para usar no trabalho, com dados só na sua máquina, veja o [modo trabalho](docs/work-mode.md).
