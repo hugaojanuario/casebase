@@ -12,6 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/** Webhooks are left out because each one checks the signature of its sender. */
 public class ApiKeyFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "X-API-Key";
@@ -34,6 +35,7 @@ public class ApiKeyFilter extends OncePerRequestFilter {
             return false;
         }
         return path.equals("/actuator/health") || path.startsWith("/actuator/health/")
+            || path.startsWith("/webhooks/")
             || path.equals("/swagger-ui.html") || path.startsWith("/swagger-ui/") || path.startsWith("/v3/api-docs");
     }
 

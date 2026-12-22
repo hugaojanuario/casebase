@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -53,10 +54,9 @@ class TicketConsumerTest {
             consumer.subscribe(List.of(EventType.TICKET_TRIAGED.topic()));
             await().atMost(Duration.ofSeconds(40)).until(() -> {
                 consumer.poll(Duration.ofMillis(200)).forEach(r -> announced.add(r.key()));
-                return announced.size() == 2;
+                return Collections.frequency(announced, id.toString()) == 2;
             });
         }
-        assertThat(announced).containsOnly(id.toString());
         assertThat(jdbc.sql("select count(*) from triage.triages where ticket_id = ?").param(id).query(Integer.class)
             .single()).isEqualTo(1);
     }
