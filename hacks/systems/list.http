@@ -1,0 +1,3 @@
+### List systems
+GET {{baseUrl}}/systems
+X-API-Key: {{apiKey}}

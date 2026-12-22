@@ -1,0 +1,11 @@
+### Register a table schema
+PUT {{baseUrl}}/table-schemas
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "databaseKind": "ORACLE",
+  "owner": "HR",
+  "tableName": "EMPLOYEES",
+  "columns": [{ "name": "EMPLOYEE_ID", "type": "NUMBER(6)", "nullable": false, "description": "Primary key" }]
+}

@@ -1,0 +1,6 @@
+### Create a system
+POST {{baseUrl}}/systems
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "name": "billing", "description": "Invoices and payments" }

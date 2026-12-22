@@ -1,0 +1,3 @@
+### Find a table
+GET {{baseUrl}}/table-schemas/HR/EMPLOYEES
+X-API-Key: {{apiKey}}

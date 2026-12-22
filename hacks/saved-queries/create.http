@@ -1,0 +1,6 @@
+### Save a query
+POST {{baseUrl}}/saved-queries
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{ "title": "Locked sessions", "dialect": "ORACLE", "sql": "SELECT * FROM v$session WHERE blocking_session IS NOT NULL", "tags": ["lock"] }

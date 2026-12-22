@@ -1,0 +1,12 @@
+### Register a module
+PUT {{baseUrl}}/modules
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "system": "billing",
+  "name": "invoice-export",
+  "description": "Nightly job that exports invoices",
+  "stack": ["java", "oracle"],
+  "paths": ["src/main/java/com/example/invoice"]
+}
