@@ -4,6 +4,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { Api, Repository, message } from '../api';
 import { ConfirmButton } from '../confirm-button';
 import { Icon } from '../icon';
+import { I18n } from '../i18n';
 
 const REFRESH = 4000;
 
@@ -13,19 +14,19 @@ const REFRESH = 4000;
   template: `
     <div class="page">
       <div class="page-header">
-        <div><h1>Repositories</h1><p>The server reads the last commit of each one, maps the code and saves its Markdown files. It looks for news every hour.</p></div>
+        <div><h1>{{ t('Repositories') }}</h1><p>{{ t('The server reads the last commit of each one, maps the code and saves its Markdown files. It looks for news every hour.') }}</p></div>
       </div>
       <form class="toolbar" (submit)="$event.preventDefault(); add(url, branch)">
-        <label class="field grow"><span>Address</span><input #url type="url" placeholder="https://github.com/owner/name" required /></label>
-        <label class="field short"><span>Branch</span><input #branch placeholder="Default" /></label>
-        <button class="primary"><app-icon name="add" />Add repository</button>
+        <label class="field grow"><span>{{ t('Address') }}</span><input #url type="url" placeholder="https://github.com/owner/name" required /></label>
+        <label class="field short"><span>{{ t('Branch') }}</span><input #branch [placeholder]="t('Default')" /></label>
+        <button class="primary"><app-icon name="add" />{{ t('Add repository') }}</button>
       </form>
-      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ error() }}</div></div> }
+      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ i18n.any(error()) }}</div></div> }
       @if (repositories().length) {
         <div class="panel scroll">
           <table>
             <thead>
-              <tr><th>Name</th><th>Status</th><th class="number">Code files</th><th class="number">Documents</th><th>Updated</th><th class="end-cell"></th></tr>
+              <tr><th>{{ t('Name') }}</th><th>{{ t('Status') }}</th><th class="number">{{ t('Code files') }}</th><th class="number">{{ t('Documents') }}</th><th>{{ t('Updated') }}</th><th class="end-cell"></th></tr>
             </thead>
             <tbody>
               @for (r of repositories(); track r.id) {
@@ -33,15 +34,15 @@ const REFRESH = 4000;
                   <td>
                     <span class="name">
                       <span class="tile"><app-icon name="branch" /></span>
-                      <span>{{ r.name }} @if (r.branch) { <small>{{ r.branch }}</small> } @if (r.status === 'FAILED') { <small class="field-error">{{ r.error }}</small> }</span>
+                      <span>{{ r.name }} @if (r.branch) { <small>{{ r.branch }}</small> } @if (r.status === 'FAILED') { <small class="field-error">{{ i18n.any(r.error) }}</small> }</span>
                     </span>
                   </td>
-                  <td><span class="lozenge" [class]="colors[r.status]">{{ labels[r.status] }}</span></td>
+                  <td><span class="lozenge" [class]="colors[r.status]">{{ t(labels[r.status]) }}</span></td>
                   <td class="number">{{ r.codeFiles }}</td><td class="number">{{ r.documents }}</td>
-                  <td>{{ r.syncedAt ? (r.syncedAt | date: 'short') : 'Never' }}</td>
+                  <td>{{ r.syncedAt ? (r.syncedAt | date: 'short': undefined: i18n.language()) : t('Never') }}</td>
                   <td class="end-cell">
-                    <button type="button" class="subtle" [disabled]="busy(r)" (click)="sync(r.id)"><app-icon name="refresh" />Update</button>
-                    <app-confirm label="Remove" (confirmed)="remove(r.id)" />
+                    <button type="button" class="subtle" [disabled]="busy(r)" (click)="sync(r.id)"><app-icon name="refresh" />{{ t('Update') }}</button>
+                    <app-confirm [label]="t('Remove')" (confirmed)="remove(r.id)" />
                   </td>
                 </tr>
               }
@@ -49,14 +50,16 @@ const REFRESH = 4000;
           </table>
         </div>
       } @else {
-        <div class="empty"><app-icon name="branch" /><h2>No repository yet</h2><p>Add the address of one to give the assistants a map of its code.</p></div>
+        <div class="empty"><app-icon name="branch" /><h2>{{ t('No repository yet') }}</h2><p>{{ t('Add the address of one to give the assistants a map of its code.') }}</p></div>
       }
     </div>
   `,
 })
 export class Repositories {
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   private readonly api = inject(Api);
-  protected readonly labels = { QUEUED: 'Waiting', SYNCING: 'Reading', READY: 'Ready', FAILED: 'Failed' };
+  protected readonly labels = { QUEUED: 'Waiting', SYNCING: 'Reading', READY: 'Ready', FAILED: 'Failed' } as const;
   protected readonly colors = { QUEUED: '', SYNCING: 'progress', READY: 'success', FAILED: 'danger' };
   protected readonly repositories = signal<Repository[]>([]);
   protected readonly error = signal('');

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { Api, CaseHit, CaseSummary, SolvedCase, message } from '../api';
 import { Icon } from '../icon';
+import { I18n } from '../i18n';
 
 type Row = Pick<CaseHit, 'id' | 'title' | 'externalRef' | 'stack'> & { summary?: string };
 
@@ -14,40 +15,40 @@ type Row = Pick<CaseHit, 'id' | 'title' | 'externalRef' | 'stack'> & { summary?:
   template: `
     <div class="page">
       @if (query() || selected()) {
-        <div class="page-header"><h1>Solved cases</h1></div>
+        <div class="page-header"><h1>{{ t('Solved cases') }}</h1></div>
         <form class="toolbar" (submit)="$event.preventDefault(); search(text.value, stack())">
           <div class="search grow">
             <app-icon name="search" />
-            <input #text type="search" aria-label="Symptom" placeholder="Symptom or error message" required [value]="query()" />
+            <input #text type="search" [attr.aria-label]="t('Symptom')" [placeholder]="t('Symptom or error message')" required [value]="query()" />
           </div>
-          <select class="short" aria-label="Stack" #chosen (change)="search(text.value || query(), chosen.value)">
-            <option value="" [selected]="!stack()">Any stack</option>
+          <select class="short" [attr.aria-label]="t('Stack')" #chosen (change)="search(text.value || query(), chosen.value)">
+            <option value="" [selected]="!stack()">{{ t('Any stack') }}</option>
             @for (s of stacks; track s) { <option [value]="s" [selected]="s === stack()">{{ s }}</option> }
           </select>
-          <button class="primary" [disabled]="loading()">Search</button>
+          <button class="primary" [disabled]="loading()">{{ t('Search') }}</button>
         </form>
       } @else {
         <div class="hero">
-          <h1>Has this happened before?</h1>
+          <h1>{{ t('Has this happened before?') }}</h1>
           <form class="composer short" (submit)="$event.preventDefault(); search(first.value, stack())">
-            <textarea #first aria-label="Symptom" placeholder="Symptom or error message, in Portuguese or English" required
+            <textarea #first [attr.aria-label]="t('Symptom')" [placeholder]="t('Symptom or error message, in Portuguese or English')" required
               (keydown.enter)="$event.preventDefault(); first.value.trim() && search(first.value, stack())"></textarea>
             <footer>
-              <span>{{ stack() || 'Any stack' }}</span>
-              <button class="primary icon" aria-label="Search"><app-icon name="arrow-up" /></button>
+              <span>{{ stack() || t('Any stack') }}</span>
+              <button class="primary icon" [attr.aria-label]="t('Search')"><app-icon name="arrow-up" /></button>
             </footer>
           </form>
-          <div class="chips" role="group" aria-label="Stack">
+          <div class="chips" role="group" [attr.aria-label]="t('Stack')">
             @for (s of stacks; track s) {
               <button type="button" [attr.aria-pressed]="stack() === s" (click)="stack.set(stack() === s ? '' : s)">{{ s }}</button>
             }
           </div>
         </div>
       }
-      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ error() }}</div></div> }
+      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ i18n.any(error()) }}</div></div> }
       @if (rows().length) {
         <div class="section">
-          <h2>{{ query() ? 'Results' : 'Recent cases' }} <span class="badge">{{ rows().length }}</span></h2>
+          <h2>{{ t(query() ? 'Results' : 'Recent cases') }} <span class="badge">{{ rows().length }}</span></h2>
           <div class="split" [class.open]="selected()">
             <ul class="rows panel">
               @for (row of rows(); track row.id) {
@@ -69,15 +70,15 @@ type Row = Pick<CaseHit, 'id' | 'title' | 'externalRef' | 'stack'> & { summary?:
             @if (selected(); as c) {
               <article class="panel detail">
                 <header>
-                  <div><span class="lozenge success">Solved</span><h1>{{ c.title }}</h1></div>
-                  <button type="button" class="subtle icon" aria-label="Close" (click)="show(null)"><app-icon name="cross" /></button>
+                  <div><span class="lozenge success">{{ t('Solved') }}</span><h1>{{ c.title }}</h1></div>
+                  <button type="button" class="subtle icon" [attr.aria-label]="t('Close')" (click)="show(null)"><app-icon name="cross" /></button>
                 </header>
-                <section><h3>Symptom</h3><pre class="prose">{{ c.symptom }}</pre></section>
-                @if (c.rootCause) { <section><h3>Root cause</h3><pre class="prose">{{ c.rootCause }}</pre></section> }
-                <section><h3>Solution</h3><pre class="prose">{{ c.solution }}</pre></section>
+                <section><h3>{{ t('Symptom') }}</h3><pre class="prose">{{ c.symptom }}</pre></section>
+                @if (c.rootCause) { <section><h3>{{ t('Root cause') }}</h3><pre class="prose">{{ c.rootCause }}</pre></section> }
+                <section><h3>{{ t('Solution') }}</h3><pre class="prose">{{ c.solution }}</pre></section>
                 @if (c.filesChanged.length) {
                   <section>
-                    <h3>Changed files <span class="badge">{{ c.filesChanged.length }}</span></h3>
+                    <h3>{{ t('Changed files') }} <span class="badge">{{ c.filesChanged.length }}</span></h3>
                     <ul class="files">
                       @for (f of c.filesChanged; track f) { <li><app-icon name="file" /><span><code>{{ f }}</code></span></li> }
                     </ul>
@@ -88,12 +89,14 @@ type Row = Pick<CaseHit, 'id' | 'title' | 'externalRef' | 'stack'> & { summary?:
           </div>
         </div>
       } @else if (query() && !loading() && !error()) {
-        <div class="empty"><app-icon name="search" /><h2>No similar case</h2><p>Try other words, or remove the stack.</p></div>
+        <div class="empty"><app-icon name="search" /><h2>{{ t('No similar case') }}</h2><p>{{ t('Try other words, or remove the stack.') }}</p></div>
       }
     </div>
   `,
 })
 export class Search {
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   protected readonly stacks = ['java', 'angular', 'php', 'oracle', 'sqlserver', 'postgres'];

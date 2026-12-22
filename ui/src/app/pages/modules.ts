@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 
 import { Api, Module, message } from '../api';
 import { Icon } from '../icon';
+import { I18n } from '../i18n';
 
 const list = (text: string, separator: RegExp) => text.split(separator).map((s) => s.trim()).filter(Boolean);
 
@@ -11,19 +12,19 @@ const list = (text: string, separator: RegExp) => text.split(separator).map((s) 
   template: `
     <div class="page">
       <div class="page-header">
-        <div><h1>Modules</h1><p>What the assistant reads about a module before working on it. Saving an existing one replaces its description.</p></div>
-        @if (!form()) { <button type="button" class="primary" (click)="edit(null)"><app-icon name="add" />Create module</button> }
+        <div><h1>{{ t('Modules') }}</h1><p>{{ t('What the assistant reads about a module before working on it. Saving an existing one replaces its description.') }}</p></div>
+        @if (!form()) { <button type="button" class="primary" (click)="edit(null)"><app-icon name="add" />{{ t('Create module') }}</button> }
       </div>
-      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ error() }}</div></div> }
+      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ i18n.any(error()) }}</div></div> }
       @if (form(); as f) {
         <form class="card form-grid" (submit)="$event.preventDefault(); save(system, name, stack, paths, description)">
-          <h2 class="full">{{ f.module ? 'Edit ' + f.module.name : 'New module' }}</h2>
-          <label class="field"><span>System <em>*</em></span><input #system placeholder="billing" maxlength="120" required [value]="f.module?.system ?? ''" /></label>
-          <label class="field"><span>Module <em>*</em></span><input #name placeholder="invoice-export" maxlength="120" required [value]="f.module?.name ?? ''" /></label>
-          <label class="field"><span>Stack, separated by commas</span><input #stack placeholder="java, oracle" [value]="f.module?.stack?.join(', ') ?? ''" /></label>
-          <label class="field full"><span>Source paths, one per line</span><textarea #paths rows="2" [value]="f.module?.paths?.join('\\n') ?? ''"></textarea></label>
-          <label class="field full"><span>What it does, business rules, who uses it</span><textarea #description rows="6" [value]="f.module?.description ?? ''"></textarea></label>
-          <div class="actions full"><button class="primary">Save</button><button type="button" class="subtle" (click)="form.set(null)">Cancel</button></div>
+          <h2 class="full">{{ f.module ? t('Edit {0}', f.module.name) : t('New module') }}</h2>
+          <label class="field"><span>{{ t('System') }} <em>*</em></span><input #system placeholder="billing" maxlength="120" required [value]="f.module?.system ?? ''" /></label>
+          <label class="field"><span>{{ t('Module') }} <em>*</em></span><input #name placeholder="invoice-export" maxlength="120" required [value]="f.module?.name ?? ''" /></label>
+          <label class="field"><span>{{ t('Stack, separated by commas') }}</span><input #stack placeholder="java, oracle" [value]="f.module?.stack?.join(', ') ?? ''" /></label>
+          <label class="field full"><span>{{ t('Source paths, one per line') }}</span><textarea #paths rows="2" [value]="f.module?.paths?.join('\\n') ?? ''"></textarea></label>
+          <label class="field full"><span>{{ t('What it does, business rules, who uses it') }}</span><textarea #description rows="6" [value]="f.module?.description ?? ''"></textarea></label>
+          <div class="actions full"><button class="primary">{{ t('Save') }}</button><button type="button" class="subtle" (click)="form.set(null)">{{ t('Cancel') }}</button></div>
         </form>
       }
       @if (modules().length) {
@@ -33,7 +34,7 @@ const list = (text: string, separator: RegExp) => text.split(separator).map((s) 
               <header>
                 <span class="tile"><app-icon name="component" /></span>
                 <div><h3>{{ m.name }}</h3><span class="meta">{{ m.system }}</span></div>
-                <button type="button" class="subtle icon" [attr.aria-label]="'Edit ' + m.name" (click)="edit(m)"><app-icon name="edit" /></button>
+                <button type="button" class="subtle icon" [attr.aria-label]="t('Edit {0}', m.name)" (click)="edit(m)"><app-icon name="edit" /></button>
               </header>
               @if (m.description) { <p>{{ m.description }}</p> }
               <span class="lozenges">@for (s of m.stack; track s) { <span class="lozenge">{{ s.toLowerCase() }}</span> }</span>
@@ -41,12 +42,14 @@ const list = (text: string, separator: RegExp) => text.split(separator).map((s) 
           }
         </div>
       } @else if (!form()) {
-        <div class="empty"><app-icon name="component" /><h2>No module yet</h2><p>Describe the ones that receive most tickets first.</p></div>
+        <div class="empty"><app-icon name="component" /><h2>{{ t('No module yet') }}</h2><p>{{ t('Describe the ones that receive most tickets first.') }}</p></div>
       }
     </div>
   `,
 })
 export class Modules {
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   private readonly api = inject(Api);
   protected readonly modules = signal<Module[]>([]);
   /** Open while there is a value; without a module it creates one. */

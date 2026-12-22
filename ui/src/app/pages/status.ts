@@ -4,6 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Api, Status, TriageStatus, message } from '../api';
 import { ConfirmButton } from '../confirm-button';
 import { Icon } from '../icon';
+import { I18n } from '../i18n';
 
 @Component({
   selector: 'app-status',
@@ -11,37 +12,37 @@ import { Icon } from '../icon';
   template: `
     <div class="page">
       <div class="page-header">
-        <div><h1>Status</h1><p>What the server knows and how it is configured.</p></div>
-        <div class="actions"><span class="meta" role="status">{{ notice() }}</span><app-confirm label="Index everything again" (confirmed)="reindex()" /></div>
+        <div><h1>{{ t('Status') }}</h1><p>{{ t('What the server knows and how it is configured.') }}</p></div>
+        <div class="actions"><span class="meta" role="status">{{ notice() === null ? '' : t('{0} items queued', notice()) }}</span><app-confirm [label]="t('Index everything again')" (confirmed)="reindex()" /></div>
       </div>
-      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ error() }}</div></div> }
+      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ i18n.any(error()) }}</div></div> }
       @if (status(); as s) {
         <div class="metrics">
           @for (m of metrics; track m.key) {
             <div class="card metric">
-              <span>{{ m.label }}</span><strong>{{ s.content[m.key] | number }}</strong>
+              <span>{{ t(m.label) }}</span><strong>{{ s.content[m.key] | number: undefined: i18n.language() }}</strong>
               @if (m.waiting) {
                 <span>
-                  @if (s.content[m.waiting]) { <span class="lozenge progress">{{ s.content[m.waiting] | number }} waiting</span> }
-                  @else { <span class="lozenge success">All indexed</span> }
+                  @if (s.content[m.waiting]) { <span class="lozenge progress">{{ t('{0} waiting', s.content[m.waiting] | number: undefined: i18n.language()) }}</span> }
+                  @else { <span class="lozenge success">{{ t('All indexed') }}</span> }
                 </span>
               }
             </div>
           }
         </div>
         <div class="section">
-          <h2>Configuration</h2>
-          <p class="meta">Set by environment variables on the server, because it holds secrets.</p>
+          <h2>{{ t('Configuration') }}</h2>
+          <p class="meta">{{ t('Set by environment variables on the server, because it holds secrets.') }}</p>
           <div class="panel scroll">
             <table>
-              <thead><tr><th>Setting</th><th>Value</th><th>Variable</th></tr></thead>
+              <thead><tr><th>{{ t('Setting') }}</th><th>{{ t('Value') }}</th><th>{{ t('Variable') }}</th></tr></thead>
               <tbody>
-                <tr><td>Search model</td><td>{{ s.embeddingModel ?? 'Off, text search only' }}</td><td><code>EMBEDDING_PROVIDER</code> <code>EMBEDDING_MODEL</code></td></tr>
-                <tr><td>Triage model of the server</td><td>{{ triage() ? (triage()!.chatModel ?? 'Off, only the assistants of the team') : 'No answer' }}</td><td><code>CHAT_PROVIDER</code> <code>CHAT_MODEL</code></td></tr>
-                <tr><td>Triage of GitHub issues</td><td>{{ triage()?.webhookRepos?.join(', ') || 'Off' }}</td><td><code>GITHUB_WEBHOOK_REPOS</code></td></tr>
-                <tr><td>Private repositories</td><td>{{ s.privateGitHost ? 'Token for ' + s.privateGitHost : 'No token' }}</td><td><code>GIT_HOST</code> <code>GIT_TOKEN</code></td></tr>
-                <tr><td>Allowed Git servers</td><td>{{ s.gitHosts.join(', ') }}</td><td><code>GIT_ALLOWED_HOSTS</code></td></tr>
-                <tr><td>Names masked before saving</td><td>@if (s.redactionTerms) { {{ s.redactionTerms }} } @else { <span class="lozenge warning">None</span> }</td><td><code>CASEBASE_REDACTION_TERMS</code></td></tr>
+                <tr><td>{{ t('Search model') }}</td><td>{{ s.embeddingModel ?? t('Off, text search only') }}</td><td><code>EMBEDDING_PROVIDER</code> <code>EMBEDDING_MODEL</code></td></tr>
+                <tr><td>{{ t('Triage model of the server') }}</td><td>{{ triage() ? (triage()!.chatModel ?? t('Off, only the assistants of the team')) : t('No answer') }}</td><td><code>CHAT_PROVIDER</code> <code>CHAT_MODEL</code></td></tr>
+                <tr><td>{{ t('Triage of GitHub issues') }}</td><td>{{ triage()?.webhookRepos?.join(', ') || t('Off') }}</td><td><code>GITHUB_WEBHOOK_REPOS</code></td></tr>
+                <tr><td>{{ t('Private repositories') }}</td><td>{{ s.privateGitHost ? t('Token for {0}', s.privateGitHost) : t('No token') }}</td><td><code>GIT_HOST</code> <code>GIT_TOKEN</code></td></tr>
+                <tr><td>{{ t('Allowed Git servers') }}</td><td>{{ s.gitHosts.join(', ') }}</td><td><code>GIT_ALLOWED_HOSTS</code></td></tr>
+                <tr><td>{{ t('Names masked before saving') }}</td><td>@if (s.redactionTerms) { {{ s.redactionTerms }} } @else { <span class="lozenge warning">{{ t('None') }}</span> }</td><td><code>CASEBASE_REDACTION_TERMS</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -51,6 +52,8 @@ import { Icon } from '../icon';
   `,
 })
 export class StatusPage {
+  protected readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   private readonly api = inject(Api);
   protected readonly metrics = [
     { label: 'Cases', key: 'cases', waiting: 'casesWaiting' },
@@ -62,7 +65,7 @@ export class StatusPage {
   ] as const;
   protected readonly status = signal<Status | null>(null);
   protected readonly triage = signal<TriageStatus | null>(null);
-  protected readonly notice = signal('');
+  protected readonly notice = signal<number | null>(null);
   protected readonly error = signal('');
 
   constructor() {
@@ -72,7 +75,7 @@ export class StatusPage {
 
   protected reindex(): void {
     this.api.reindex().subscribe({
-      next: ({ events }) => this.notice.set(`${events} items queued`),
+      next: ({ events }) => this.notice.set(events),
       error: (e) => this.error.set(message(e)),
     });
   }
