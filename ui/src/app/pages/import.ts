@@ -1,8 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { catchError, concatMap, from, map, of } from 'rxjs';
 
 import { Api, CaseSummary, DocumentSummary, message } from '../api';
 import { ConfirmButton } from '../confirm-button';
+import { Icon } from '../icon';
 
 interface Result {
   path: string;
@@ -14,56 +16,97 @@ type Kind = 'cases' | 'documents';
 
 @Component({
   selector: 'app-import',
-  imports: [ConfirmButton],
+  imports: [ConfirmButton, Icon, RouterLink],
   template: `
-    <h1>Import Markdown</h1>
-    <p>
-      <strong>Solved cases</strong> tell a problem and what fixed it. <strong>Documentation</strong> explains how something
-      works. Any format is accepted, and headings such as Problema, Causa and Solução improve the result. Importing the same
-      path again updates it.
-    </p>
-    <form (submit)="$event.preventDefault()">
-      <select #kind aria-label="What the files are">
-        <option value="cases">Solved cases</option>
-        <option value="documents">Documentation</option>
-      </select>
-      <label class="file">Choose files
-        <input #files type="file" multiple accept=".md,.markdown,.txt" [disabled]="running()" (change)="run(kind.value, files)" />
-      </label>
-      <label class="file">Choose a folder
-        <input #folder type="file" webkitdirectory [disabled]="running()" (change)="run(kind.value, folder)" />
-      </label>
-    </form>
-    @if (total()) {
-      <p role="status">
-        {{ results().length }} of {{ total() }} files, {{ failed().length }} with errors
-        @if (running()) { <progress [max]="total()" [value]="results().length"></progress> }
-      </p>
-      <ul>@for (r of failed(); track r.path) { <li><code>{{ r.path }}</code>: <span class="error">{{ r.error }}</span></li> }</ul>
-    }
-    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-    <h2>Last cases</h2>
-    <ul class="rows">
-      @for (c of cases(); track c.id) {
-        <li>
-          <span>{{ c.title }} <small>{{ c.externalRef }} · {{ c.status === 'INDEXED' ? 'indexed' : 'waiting' }}</small></span>
-          <app-confirm label="Delete" (confirmed)="remove('cases', c.id)" />
-        </li>
-      } @empty { <li>None yet.</li> }
-    </ul>
-    <h2>Last documents</h2>
-    <ul class="rows">
-      @for (d of documents(); track d.id) {
-        <li>
-          <span>{{ d.title }} <small>{{ d.repo ? d.repo + '/' : '' }}{{ d.path }}</small></span>
-          @if (!d.repo) { <app-confirm label="Delete" (confirmed)="remove('documents', d.id)" /> }
-        </li>
-      } @empty { <li>None yet.</li> }
-    </ul>
+    <div class="page">
+      <div class="page-header">
+        <div>
+          <h1>Import</h1>
+          <p>Any Markdown is accepted, and headings such as Problema, Causa and Solução improve the result. Importing the same path again updates it.</p>
+        </div>
+      </div>
+      <fieldset class="choices" aria-label="What the files are">
+        <label class="choice">
+          <input type="radio" name="kind" [checked]="kind() === 'cases'" (change)="kind.set('cases')" />
+          <span><strong>Solved cases</strong><small>A problem and what fixed it</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="kind" [checked]="kind() === 'documents'" (change)="kind.set('documents')" />
+          <span><strong>Documentation</strong><small>How something works</small></span>
+        </label>
+      </fieldset>
+      <div class="dropzone" [class.over]="over()" (dragover)="$event.preventDefault(); over.set(true)" (dragleave)="over.set(false)" (drop)="drop($event)">
+        <app-icon name="upload" />
+        <p>Drop files here, or choose them. Accepted: .md, .markdown and .txt</p>
+        <div class="actions">
+          <label class="button primary">Choose files
+            <input #files type="file" multiple accept=".md,.markdown,.txt" [disabled]="running()" (change)="choose(files)" />
+          </label>
+          <label class="button">Choose a folder
+            <input #folder type="file" webkitdirectory [disabled]="running()" (change)="choose(folder)" />
+          </label>
+        </div>
+      </div>
+      @if (total()) {
+        <div class="section" role="status">
+          <p>{{ results().length }} of {{ total() }} files, {{ failed().length }} with errors</p>
+          @if (running()) { <progress [max]="total()" [value]="results().length"></progress> }
+          @if (failed().length) {
+            <ul class="files">
+              @for (r of failed(); track r.path) { <li><app-icon name="warning" /><span><code>{{ r.path }}</code> {{ r.error }}</span></li> }
+            </ul>
+          }
+        </div>
+      }
+      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ error() }}</div></div> }
+      <div class="section">
+        <h2>Last cases</h2>
+        <div class="panel scroll">
+          <table>
+            <thead><tr><th>Title</th><th>Stack</th><th>Index</th><th class="end-cell"></th></tr></thead>
+            <tbody>
+              @for (c of cases(); track c.id) {
+                <tr>
+                  <td>
+                    <span class="name"><span class="tile success"><app-icon name="check-mark" /></span>
+                      <span><a routerLink="/" [queryParams]="{ case: c.id }">{{ c.title }}</a> <small>{{ c.externalRef }}</small></span></span>
+                  </td>
+                  <td><span class="lozenges">@for (s of c.stack; track s) { <span class="lozenge">{{ s.toLowerCase() }}</span> }</span></td>
+                  <td>
+                    @if (c.status === 'INDEXED') { <span class="lozenge success">Indexed</span> }
+                    @else { <span class="lozenge progress">Waiting</span> }
+                  </td>
+                  <td class="end-cell"><app-confirm label="Delete" (confirmed)="remove('cases', c.id)" /></td>
+                </tr>
+              } @empty { <tr><td colspan="4" class="meta">None yet.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Last documents</h2>
+        <div class="panel scroll">
+          <table>
+            <thead><tr><th>Title</th><th>Origin</th><th class="end-cell"></th></tr></thead>
+            <tbody>
+              @for (d of documents(); track d.id) {
+                <tr>
+                  <td><span class="name"><span class="tile"><app-icon name="page" /></span><span>{{ d.title }} <small>{{ d.path }}</small></span></span></td>
+                  <td>{{ d.repo ?? 'Imported' }}</td>
+                  <td class="end-cell">@if (!d.repo) { <app-confirm label="Delete" (confirmed)="remove('documents', d.id)" /> }</td>
+                </tr>
+              } @empty { <tr><td colspan="3" class="meta">None yet.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   `,
 })
 export class Import {
   private readonly api = inject(Api);
+  protected readonly kind = signal<Kind>('cases');
+  protected readonly over = signal(false);
   protected readonly total = signal(0);
   protected readonly results = signal<Result[]>([]);
   protected readonly failed = computed(() => this.results().filter((r) => r.error));
@@ -76,13 +119,27 @@ export class Import {
     this.load();
   }
 
-  protected run(kind: string, input: HTMLInputElement): void {
-    const files = [...(input.files ?? [])].filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
+  protected choose(input: HTMLInputElement): void {
+    const files = [...(input.files ?? [])];
     input.value = '';
+    this.run(files);
+  }
+
+  protected drop(event: DragEvent): void {
+    event.preventDefault();
+    this.over.set(false);
+    if (!this.running()) {
+      this.run([...(event.dataTransfer?.files ?? [])]);
+    }
+  }
+
+  private run(chosen: File[]): void {
+    const kind = this.kind();
+    const files = chosen.filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
     this.results.set([]);
     this.total.set(files.length);
     this.error.set(files.length ? '' : 'No .md, .markdown or .txt file there.');
-    from(files).pipe(concatMap((file) => this.send(kind as Kind, file))).subscribe({
+    from(files).pipe(concatMap((file) => this.send(kind, file))).subscribe({
       next: (r) => this.results.update((all) => [...all, r]),
       complete: () => this.load(),
     });

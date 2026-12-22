@@ -3,42 +3,61 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 
 import { Api, Repository, message } from '../api';
 import { ConfirmButton } from '../confirm-button';
+import { Icon } from '../icon';
 
 const REFRESH = 4000;
 
 @Component({
   selector: 'app-repositories',
-  imports: [ConfirmButton, DatePipe],
+  imports: [ConfirmButton, DatePipe, Icon],
   template: `
-    <h1>Repositories</h1>
-    <p>The server reads the last commit of each one, maps the code and saves its Markdown files. It looks for news every hour.</p>
-    <form (submit)="$event.preventDefault(); add(url, branch)">
-      <input #url type="url" aria-label="Address" placeholder="https://github.com/owner/name" required />
-      <input #branch class="short" aria-label="Branch" placeholder="Branch (default)" />
-      <button>Add</button>
-    </form>
-    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-    @for (r of repositories(); track r.id) {
-      <article>
-        <h2>{{ r.name }} @if (r.branch) { <small>{{ r.branch }}</small> }</h2>
-        <p class="meta">
-          {{ labels[r.status] }} · {{ r.codeFiles }} code files · {{ r.documents }} documents
-          @if (r.syncedAt) { · updated {{ r.syncedAt | date: 'short' }} }
-        </p>
-        @if (r.status === 'FAILED') { <p class="error">{{ r.error }}</p> }
-        <p class="actions">
-          <button type="button" [disabled]="busy(r)" (click)="sync(r.id)">Update now</button>
-          <app-confirm label="Remove" (confirmed)="remove(r.id)" />
-        </p>
-      </article>
-    } @empty {
-      <p>No repository yet.</p>
-    }
+    <div class="page">
+      <div class="page-header">
+        <div><h1>Repositories</h1><p>The server reads the last commit of each one, maps the code and saves its Markdown files. It looks for news every hour.</p></div>
+      </div>
+      <form class="toolbar" (submit)="$event.preventDefault(); add(url, branch)">
+        <label class="field grow"><span>Address</span><input #url type="url" placeholder="https://github.com/owner/name" required /></label>
+        <label class="field short"><span>Branch</span><input #branch placeholder="Default" /></label>
+        <button class="primary"><app-icon name="add" />Add repository</button>
+      </form>
+      @if (error()) { <div class="message error" role="alert"><app-icon name="status-error" /><div>{{ error() }}</div></div> }
+      @if (repositories().length) {
+        <div class="panel scroll">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Status</th><th class="number">Code files</th><th class="number">Documents</th><th>Updated</th><th class="end-cell"></th></tr>
+            </thead>
+            <tbody>
+              @for (r of repositories(); track r.id) {
+                <tr>
+                  <td>
+                    <span class="name">
+                      <span class="tile"><app-icon name="branch" /></span>
+                      <span>{{ r.name }} @if (r.branch) { <small>{{ r.branch }}</small> } @if (r.status === 'FAILED') { <small class="field-error">{{ r.error }}</small> }</span>
+                    </span>
+                  </td>
+                  <td><span class="lozenge" [class]="colors[r.status]">{{ labels[r.status] }}</span></td>
+                  <td class="number">{{ r.codeFiles }}</td><td class="number">{{ r.documents }}</td>
+                  <td>{{ r.syncedAt ? (r.syncedAt | date: 'short') : 'Never' }}</td>
+                  <td class="end-cell">
+                    <button type="button" class="subtle" [disabled]="busy(r)" (click)="sync(r.id)"><app-icon name="refresh" />Update</button>
+                    <app-confirm label="Remove" (confirmed)="remove(r.id)" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty"><app-icon name="branch" /><h2>No repository yet</h2><p>Add the address of one to give the assistants a map of its code.</p></div>
+      }
+    </div>
   `,
 })
 export class Repositories {
   private readonly api = inject(Api);
-  protected readonly labels = { QUEUED: 'Waiting', SYNCING: 'Reading and indexing…', READY: 'Ready', FAILED: 'Failed' };
+  protected readonly labels = { QUEUED: 'Waiting', SYNCING: 'Reading', READY: 'Ready', FAILED: 'Failed' };
+  protected readonly colors = { QUEUED: '', SYNCING: 'progress', READY: 'success', FAILED: 'danger' };
   protected readonly repositories = signal<Repository[]>([]);
   protected readonly error = signal('');
 
