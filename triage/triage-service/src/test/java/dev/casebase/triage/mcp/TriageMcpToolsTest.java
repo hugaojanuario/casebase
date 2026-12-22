@@ -26,11 +26,28 @@ class TriageMcpToolsTest {
     @Autowired
     FakeChatModel model;
 
+    McpSyncClient client() {
+        return McpClient.sync(HttpClientStreamableHttpTransport.builder("http://localhost:" + port)
+            .requestBuilder(HttpRequest.newBuilder().header(ApiKeyFilter.HEADER, "test-key")).build()).build();
+    }
+
+    @Test
+    void collectsTheEvidenceWithoutTheModel() {
+        int calls = model.calls();
+        try (McpSyncClient client = client()) {
+            client.initialize();
+            CallToolResult result = client.callTool(CallToolRequest.builder("get_ticket_context")
+                .arguments(Map.of("description", "Export fails")).build());
+            assertThat(((TextContent) result.content().getFirst()).text())
+                .contains("\"stack\":\"JAVA\"", "Check the address", "ExportJob.java").doesNotContain("Button");
+        }
+        assertThat(model.calls()).isEqualTo(calls);
+    }
+
     @Test
     void triagesATicket() {
         model.answer("{\"probableCause\":\"missing address\",\"suspectFiles\":[1],\"confidence\":0.5}");
-        try (McpSyncClient client = McpClient.sync(HttpClientStreamableHttpTransport.builder("http://localhost:" + port)
-                .requestBuilder(HttpRequest.newBuilder().header(ApiKeyFilter.HEADER, "test-key")).build()).build()) {
+        try (McpSyncClient client = client()) {
             client.initialize();
             CallToolResult result = client.callTool(CallToolRequest.builder("triage_ticket")
                 .arguments(Map.of("description", "Export fails")).build());
