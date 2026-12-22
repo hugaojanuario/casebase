@@ -63,6 +63,12 @@ casebase:
     partitions: 3
   embedding:
     model: ${EMBEDDING_MODEL:bge-m3}
+  git:
+    host: ${GIT_HOST:}                      # server of the private repositories; the token goes only to it
+    username: ${GIT_USERNAME:}
+    token: ${GIT_TOKEN:}
+    allowed-hosts: ${GIT_ALLOWED_HOSTS:github.com,gitlab.com,bitbucket.org}
+    sync-cron: ${GIT_SYNC_CRON:0 0 * * * *} # "-" turns it off
   redaction:
     terms: ${CASEBASE_REDACTION_TERMS:}
   storage:

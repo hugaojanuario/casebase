@@ -16,6 +16,11 @@
 	<dependencies>
 		<dependency>
 			<groupId>dev.casebase</groupId>
+			<artifactId>code-map</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>dev.casebase</groupId>
 			<artifactId>event-contracts</artifactId>
 			<version>${project.version}</version>
 		</dependency>

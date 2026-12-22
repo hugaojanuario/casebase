@@ -17,6 +17,9 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
     @Query("select d.id from Document d where d.repo = :repo")
     List<UUID> findIds(String repo);
 
+    @Query("select d.id as id, d.path as path from Document d where d.repo = :repo")
+    List<DocumentPath> findPaths(String repo);
+
     @Query("select d.id from Document d order by d.createdAt")
     List<UUID> findAllIds();
 

@@ -1,4 +1,4 @@
-package dev.casebase.importer.codemap;
+package dev.casebase.codemap;
 
 import java.util.List;
 

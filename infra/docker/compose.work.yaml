@@ -101,6 +101,10 @@ services:
       CASEBASE_API_KEY: ${CASEBASE_API_KEY:?set CASEBASE_API_KEY in .env.work}
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:?list the company terms to redact in .env.work}
       DB_HOST: db
+      GIT_ALLOWED_HOSTS: ${GIT_ALLOWED_HOSTS:-github.com,gitlab.com,bitbucket.org}
+      GIT_HOST: ${GIT_HOST:-}
+      GIT_USERNAME: ${GIT_USERNAME:-}
+      GIT_TOKEN: ${GIT_TOKEN:-}
       DB_PASSWORD: ${DB_PASSWORD}
       KAFKA_SERVERS: kafka:19092
       REDIS_HOST: redis
@@ -130,6 +134,10 @@ services:
     environment:
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS}
       DB_HOST: db
+      GIT_ALLOWED_HOSTS: ${GIT_ALLOWED_HOSTS:-github.com,gitlab.com,bitbucket.org}
+      GIT_HOST: ${GIT_HOST:-}
+      GIT_USERNAME: ${GIT_USERNAME:-}
+      GIT_TOKEN: ${GIT_TOKEN:-}
       DB_PASSWORD: ${DB_PASSWORD}
       KAFKA_SERVERS: kafka:19092
       OLLAMA_URL: http://ollama:11434

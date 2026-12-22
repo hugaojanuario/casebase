@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.casebase.events.RepoUpdated;
-import dev.casebase.importer.codemap.SourceFile;
-import dev.casebase.importer.codemap.SymbolExtractor;
+import dev.casebase.codemap.SourceFile;
+import dev.casebase.codemap.SymbolExtractor;
 import dev.casebase.importer.github.GithubClient;
 import dev.casebase.importer.knowledge.KnowledgeClient;
 import dev.casebase.importer.messaging.EventPublisher;

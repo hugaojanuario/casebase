@@ -1,4 +1,4 @@
-package dev.casebase.importer.codemap;
+package dev.casebase.codemap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,6 +49,24 @@ class SymbolExtractorTest {
                 function show() { }
             }
             """).symbols()).containsExactly("Ticket", "getTypeName", "show");
+    }
+
+    @Test
+    void readsJavaScriptAndSql() {
+        assertThat(extractor.extract("a.js", "class Cart {\n  total(items) {\n  }\n}\nfunction pay() {}\n").symbols())
+            .containsExactly("Cart", "total", "pay");
+        assertThat(extractor.extract("db/BILLING.pkb", """
+            CREATE OR REPLACE PACKAGE BODY HR.PKG_BILLING AS
+              PROCEDURE close_month(p_id NUMBER) IS
+            END;
+            create table [dbo].[Invoice] (id int);
+            """).symbols()).containsExactly("PKG_BILLING", "close_month", "Invoice");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"README.md,true", "docs/setup.MD,true", "CHANGELOG.md,false", "node_modules/a/README.md,false", "a.java,false"})
+    void picksTheDocumentation(String path, boolean accepted) {
+        assertThat(extractor.isDocument(path)).isEqualTo(accepted);
     }
 
     @ParameterizedTest

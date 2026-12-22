@@ -3,7 +3,9 @@ package dev.casebase.knowledge.mcp;
 import java.util.List;
 import java.util.UUID;
 
+import dev.casebase.knowledge.domain.codefile.dtos.CodeContentDto;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeSearchResultDto;
+import dev.casebase.knowledge.domain.codefile.service.CodeFileService;
 import dev.casebase.knowledge.domain.document.dtos.DocumentResponseDto;
 import dev.casebase.knowledge.domain.document.dtos.DocumentSearchResultDto;
 import dev.casebase.knowledge.domain.document.dtos.DocumentSummaryDto;
@@ -36,9 +38,11 @@ public class KnowledgeMcpTools {
 
     private static final int DEFAULT_LIMIT = 5;
     private static final int MAX_LIMIT = 20;
+    private static final int CODE_LINES = 400;
 
     private final CaseSearchService search;
     private final CodeSearchService code;
+    private final CodeFileService files;
     private final DocumentSearchService documentSearch;
     private final DocumentService documents;
     private final SupportCaseService cases;
@@ -46,11 +50,12 @@ public class KnowledgeMcpTools {
     private final TableSchemaService schemas;
     private final SavedQueryService queries;
 
-    public KnowledgeMcpTools(CaseSearchService search, CodeSearchService code,
+    public KnowledgeMcpTools(CaseSearchService search, CodeSearchService code, CodeFileService files,
             DocumentSearchService documentSearch, DocumentService documents, SupportCaseService cases,
             ModuleContextService modules, TableSchemaService schemas, SavedQueryService queries) {
         this.search = search;
         this.code = code;
+        this.files = files;
         this.documentSearch = documentSearch;
         this.documents = documents;
         this.cases = cases;
@@ -84,7 +89,8 @@ public class KnowledgeMcpTools {
     @McpTool(name = "search_code", description = """
         Find the source files most related to a description, in every repository the server knows. Call this when you \
         do not know which repository or file handles something. It matches paths, class and method names and doc \
-        comments, not the whole source, so open the file before concluding anything.""",
+        comments, not the whole source, so open the file before concluding anything: locally when you have the \
+        repository, or with read_code_file.""",
         annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public List<CodeSearchResultDto> searchCode(
             @McpToolParam(description = "What the code does, or class, method and table names. Identifiers are in the "
@@ -94,6 +100,18 @@ public class KnowledgeMcpTools {
             @McpToolParam(description = "Maximum results, 1 to 20. Default 5.", required = false) Integer limit) {
         return code.search(required(query, "query"), repo == null || repo.isBlank() ? null : repo.strip(),
             SearchMode.HYBRID, limit(limit));
+    }
+
+    @McpTool(name = "read_code_file", description = """
+        Read a source file kept by the server, 400 lines at a time. Use it only when the repository is not on this \
+        computer: the local copy is newer, and secrets and company names are masked in this one. Use the repo and path \
+        returned by search_code.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public CodeContentDto readCodeFile(@McpToolParam(description = "Repository, as owner/name") String repo,
+            @McpToolParam(description = "Path of the file inside the repository") String path,
+            @McpToolParam(description = "First line to read, from 1. Default 1.", required = false) Integer firstLine) {
+        return files.read(required(repo, "repo").strip(), required(path, "path").strip(), firstLine == null ? 1 : firstLine,
+            CODE_LINES);
     }
 
     @McpTool(name = "search_documents", description = """
