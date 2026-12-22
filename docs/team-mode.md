@@ -27,14 +27,14 @@ Para não rodar modelo de chat no servidor, use `CHAT_PROVIDER=none`. O webhook 
 
 ## 2. Alimentar
 
-No painel, com a chave `CASEBASE_API_KEY`:
+No painel, com a chave `CASEBASE_API_KEY` (ele segue o idioma do navegador; para trocar, clique na sua foto e abra **Configurações**, *Idioma*):
 
 | O que você tem | Onde entra | Resultado |
 |---|---|---|
-| `.md` de chamados antigos | **Import**, *Solved cases* | casos na busca |
-| `.md` que explicam sistemas, regras e procedimentos | **Import**, *Documentation* | documentos na busca |
-| Código | **Repositories**, com o endereço HTTPS | mapa de código, atualizado a cada hora. Os `.md` do repositório viram documentos |
-| O que cada módulo faz | **Modules** | contexto lido antes de mexer no módulo |
+| `.md` de chamados antigos | **Importar**, *Casos resolvidos* | casos na busca |
+| `.md` que explicam sistemas, regras e procedimentos | **Importar**, *Documentação* | documentos na busca |
+| Código | **Repositórios**, com o endereço HTTPS | mapa de código, atualizado a cada hora. Os `.md` do repositório viram documentos |
+| O que cada módulo faz | **Módulos** | contexto lido antes de mexer no módulo |
 
 - **Formato:** qualquer `.md` entra. Títulos como *Problema*, *Causa*, *Solução* e *Arquivos alterados* são reconhecidos, e o que não for reconhecido vai para as lições. Veja o [formato de caso](case-format.md).
 - **Arquivos muito bagunçados:** use a skill `/importar-casos <pasta>` no Claude Code. Ele lê, converte e registra.
@@ -44,7 +44,7 @@ No painel, com a chave `CASEBASE_API_KEY`:
 
 ## 3. Conectar cada dev
 
-Em **Access**, crie uma chave com o nome da pessoa e envie os comandos que aparecem. São dois `claude mcp add`, já preenchidos. A chave só aparece uma vez.
+Em **Acesso**, crie uma chave com o nome da pessoa e envie os comandos que aparecem. São dois `claude mcp add`, já preenchidos. A chave só aparece uma vez.
 
 Para conferir, `claude mcp list` deve mostrar `casebase` e `casebase-triage` conectados.
 
@@ -63,7 +63,7 @@ No Claude Code, dentro do projeto:
 | Fechou um chamado | `/fechar-chamado` |
 | Entendeu como algo funciona | peça "registre isso como documento": o Claude usa `register_document` |
 | Mudou uma regra que vive com o código | edite o `.md` do repositório: o servidor lê sozinho |
-| Alguém saiu do time | **Access**, *Revoke* |
+| Alguém saiu do time | **Acesso**, *Revogar* |
 
 ## Limites
 
