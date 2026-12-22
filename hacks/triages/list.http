@@ -1,0 +1,3 @@
+### List triages
+GET {{triageUrl}}/triages
+X-API-Key: {{apiKey}}

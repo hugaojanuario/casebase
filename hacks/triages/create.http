@@ -1,0 +1,8 @@
+### Triage a ticket and wait for the result
+POST {{triageUrl}}/triages
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "description": "Invoice export fails with NullPointerException when the customer has no address."
+}
