@@ -32,6 +32,14 @@ public class FakeKnowledgeApi {
              "filesChanged":["src/Exporter.java"]}""".formatted(CASE_ID));
         route("/code-files/search", """
             [{"repo":"acme/shop","path":"src/ExportJob.java","language":"java","summary":null,"score":0.01}]""");
+        server.createContext("/access-keys/me", exchange -> {
+            boolean known = "cb_ana".equals(exchange.getRequestHeaders().getFirst("X-API-Key"));
+            byte[] body = (known ? "{\"name\":\"Ana\",\"admin\":false}" : "{}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(known ? 200 : 401, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
         server.start();
     }
 

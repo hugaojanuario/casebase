@@ -8,6 +8,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -15,20 +18,21 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** Webhooks are left out because each one checks the signature of its sender. */
 public class ApiKeyFilter extends OncePerRequestFilter {
 
+    private static final Logger log = LoggerFactory.getLogger(ApiKeyFilter.class);
     public static final String HEADER = "X-API-Key";
     private static final String BEARER = "Bearer ";
 
     private final SecurityProperties properties;
+    private final PersonalKeys personalKeys;
 
-    public ApiKeyFilter(SecurityProperties properties) {
+    /** Lazy because filters are created with the web server, before the database and the HTTP clients. */
+    public ApiKeyFilter(SecurityProperties properties, @Lazy PersonalKeys personalKeys) {
         this.properties = properties;
+        this.personalKeys = personalKeys;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        if (!properties.enabled()) {
-            return true;
-        }
         String path = request.getRequestURI();
         // Encoded or relative paths could look public here and resolve to a protected route later.
         if (path.contains("..") || path.contains("%") || path.contains(";") || path.contains("//")) {
@@ -42,14 +46,41 @@ public class ApiKeyFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (matches(keyOf(request))) {
-            chain.doFilter(request, response);
+        Caller caller;
+        try {
+            caller = callerOf(keyOf(request));
+        } catch (RuntimeException e) {
+            log.warn("API key not checked: {}", e.toString());
+            refuse(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE, """
+                {"status":503,"title":"Service Unavailable","detail":"The key could not be checked. Try again soon.",\
+                "code":"key_check_unavailable"}""");
             return;
         }
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        if (caller == null) {
+            refuse(response, HttpServletResponse.SC_UNAUTHORIZED, """
+                {"status":401,"title":"Unauthorized","detail":"Missing or invalid API key.","code":"unauthorized"}""");
+            return;
+        }
+        CallerContext.set(caller);
+        try {
+            chain.doFilter(request, response);
+        } finally {
+            CallerContext.clear();
+        }
+    }
+
+    private Caller callerOf(String key) {
+        if (!properties.enabled() || matches(key)) {
+            return Caller.INSTALLATION;
+        }
+        return key.startsWith(PersonalKeys.PREFIX)
+            ? personalKeys.ownerOf(key).map(name -> new Caller(name, false)).orElse(null) : null;
+    }
+
+    private static void refuse(HttpServletResponse response, int status, String problem) throws IOException {
+        response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        response.getWriter().write("""
-            {"status":401,"title":"Unauthorized","detail":"Missing or invalid API key.","code":"unauthorized"}""");
+        response.getWriter().write(problem);
     }
 
     private static String keyOf(HttpServletRequest request) {

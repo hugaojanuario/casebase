@@ -2,6 +2,7 @@ package dev.casebase.knowledge.domain.codefile.controller;
 
 import java.util.List;
 
+import dev.casebase.commons.security.AdminOnly;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeSearchResultDto;
 import dev.casebase.knowledge.domain.codefile.service.CodeFileService;
@@ -36,6 +37,7 @@ public class CodeFileApiController {
         this.search = search;
     }
 
+    @AdminOnly
     @PutMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Save a batch of files; they are indexed when repo.updated arrives")
@@ -43,6 +45,7 @@ public class CodeFileApiController {
         service.save(batch);
     }
 
+    @AdminOnly
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Remove a repository from the code map")
