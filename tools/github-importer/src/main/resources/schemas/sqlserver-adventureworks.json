@@ -1,0 +1,490 @@
+[
+  {
+    "databaseKind": "SQLSERVER",
+    "owner": "Sales",
+    "tableName": "SalesOrderHeader",
+    "description": "General information of each sales order",
+    "columns": [
+      {
+        "name": "SalesOrderID",
+        "type": "int",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "RevisionNumber",
+        "type": "tinyint",
+        "nullable": false,
+        "description": "Incremented on every change"
+      },
+      {
+        "name": "OrderDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Date the order was created"
+      },
+      {
+        "name": "DueDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Date the order is due to the customer"
+      },
+      {
+        "name": "ShipDate",
+        "type": "datetime",
+        "nullable": true,
+        "description": "Date the order was shipped"
+      },
+      {
+        "name": "Status",
+        "type": "tinyint",
+        "nullable": false,
+        "description": "1 in process, 2 approved, 3 backordered, 4 rejected, 5 shipped, 6 cancelled"
+      },
+      {
+        "name": "OnlineOrderFlag",
+        "type": "bit",
+        "nullable": false,
+        "description": "0 placed by a sales person, 1 placed online"
+      },
+      {
+        "name": "CustomerID",
+        "type": "int",
+        "nullable": false,
+        "description": "Foreign key to Sales.Customer"
+      },
+      {
+        "name": "SalesPersonID",
+        "type": "int",
+        "nullable": true,
+        "description": "Foreign key to Sales.SalesPerson"
+      },
+      {
+        "name": "TerritoryID",
+        "type": "int",
+        "nullable": true,
+        "description": "Foreign key to Sales.SalesTerritory"
+      },
+      {
+        "name": "BillToAddressID",
+        "type": "int",
+        "nullable": false,
+        "description": "Foreign key to Person.Address"
+      },
+      {
+        "name": "ShipToAddressID",
+        "type": "int",
+        "nullable": false,
+        "description": "Foreign key to Person.Address"
+      },
+      {
+        "name": "SubTotal",
+        "type": "money",
+        "nullable": false,
+        "description": "Sum of the order lines"
+      },
+      {
+        "name": "TaxAmt",
+        "type": "money",
+        "nullable": false,
+        "description": "Tax amount"
+      },
+      {
+        "name": "Freight",
+        "type": "money",
+        "nullable": false,
+        "description": "Shipping cost"
+      },
+      {
+        "name": "TotalDue",
+        "type": "money",
+        "nullable": false,
+        "description": "Computed: SubTotal + TaxAmt + Freight"
+      },
+      {
+        "name": "ModifiedDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Last update"
+      }
+    ]
+  },
+  {
+    "databaseKind": "SQLSERVER",
+    "owner": "Sales",
+    "tableName": "SalesOrderDetail",
+    "description": "Products of each sales order",
+    "columns": [
+      {
+        "name": "SalesOrderID",
+        "type": "int",
+        "nullable": false,
+        "description": "Primary key with SalesOrderDetailID, foreign key to Sales.SalesOrderHeader"
+      },
+      {
+        "name": "SalesOrderDetailID",
+        "type": "int",
+        "nullable": false,
+        "description": "Line number"
+      },
+      {
+        "name": "CarrierTrackingNumber",
+        "type": "nvarchar(25)",
+        "nullable": true,
+        "description": "Shipment tracking number"
+      },
+      {
+        "name": "OrderQty",
+        "type": "smallint",
+        "nullable": false,
+        "description": "Quantity ordered"
+      },
+      {
+        "name": "ProductID",
+        "type": "int",
+        "nullable": false,
+        "description": "Foreign key to Production.Product"
+      },
+      {
+        "name": "SpecialOfferID",
+        "type": "int",
+        "nullable": false,
+        "description": "Promotional code"
+      },
+      {
+        "name": "UnitPrice",
+        "type": "money",
+        "nullable": false,
+        "description": "Selling price of one unit"
+      },
+      {
+        "name": "UnitPriceDiscount",
+        "type": "money",
+        "nullable": false,
+        "description": "Discount"
+      },
+      {
+        "name": "LineTotal",
+        "type": "numeric(38,6)",
+        "nullable": false,
+        "description": "Computed: UnitPrice * (1 - UnitPriceDiscount) * OrderQty"
+      },
+      {
+        "name": "ModifiedDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Last update"
+      }
+    ]
+  },
+  {
+    "databaseKind": "SQLSERVER",
+    "owner": "Sales",
+    "tableName": "Customer",
+    "description": "Customers: a person, a store or both",
+    "columns": [
+      {
+        "name": "CustomerID",
+        "type": "int",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "PersonID",
+        "type": "int",
+        "nullable": true,
+        "description": "Foreign key to Person.Person"
+      },
+      {
+        "name": "StoreID",
+        "type": "int",
+        "nullable": true,
+        "description": "Foreign key to Sales.Store"
+      },
+      {
+        "name": "TerritoryID",
+        "type": "int",
+        "nullable": true,
+        "description": "Foreign key to Sales.SalesTerritory"
+      },
+      {
+        "name": "AccountNumber",
+        "type": "varchar(10)",
+        "nullable": false,
+        "description": "Computed account number"
+      },
+      {
+        "name": "ModifiedDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Last update"
+      }
+    ]
+  },
+  {
+    "databaseKind": "SQLSERVER",
+    "owner": "Production",
+    "tableName": "Product",
+    "description": "Products sold or used to make other products",
+    "columns": [
+      {
+        "name": "ProductID",
+        "type": "int",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "Name",
+        "type": "nvarchar(50)",
+        "nullable": false,
+        "description": "Product name"
+      },
+      {
+        "name": "ProductNumber",
+        "type": "nvarchar(25)",
+        "nullable": false,
+        "description": "Unique product number"
+      },
+      {
+        "name": "MakeFlag",
+        "type": "bit",
+        "nullable": false,
+        "description": "0 purchased, 1 made in house"
+      },
+      {
+        "name": "FinishedGoodsFlag",
+        "type": "bit",
+        "nullable": false,
+        "description": "0 not for sale, 1 for sale"
+      },
+      {
+        "name": "Color",
+        "type": "nvarchar(15)",
+        "nullable": true,
+        "description": "Color"
+      },
+      {
+        "name": "SafetyStockLevel",
+        "type": "smallint",
+        "nullable": false,
+        "description": "Minimum stock quantity"
+      },
+      {
+        "name": "ReorderPoint",
+        "type": "smallint",
+        "nullable": false,
+        "description": "Stock level that triggers a purchase or work order"
+      },
+      {
+        "name": "StandardCost",
+        "type": "money",
+        "nullable": false,
+        "description": "Standard cost"
+      },
+      {
+        "name": "ListPrice",
+        "type": "money",
+        "nullable": false,
+        "description": "Selling price"
+      },
+      {
+        "name": "ProductSubcategoryID",
+        "type": "int",
+        "nullable": true,
+        "description": "Foreign key to Production.ProductSubcategory"
+      },
+      {
+        "name": "SellStartDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Date it became available for sale"
+      },
+      {
+        "name": "SellEndDate",
+        "type": "datetime",
+        "nullable": true,
+        "description": "Date it stopped being sold"
+      },
+      {
+        "name": "ModifiedDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Last update"
+      }
+    ]
+  },
+  {
+    "databaseKind": "SQLSERVER",
+    "owner": "Production",
+    "tableName": "ProductInventory",
+    "description": "Stock of each product by location",
+    "columns": [
+      {
+        "name": "ProductID",
+        "type": "int",
+        "nullable": false,
+        "description": "Primary key with LocationID, foreign key to Production.Product"
+      },
+      {
+        "name": "LocationID",
+        "type": "smallint",
+        "nullable": false,
+        "description": "Foreign key to Production.Location"
+      },
+      {
+        "name": "Shelf",
+        "type": "nvarchar(10)",
+        "nullable": false,
+        "description": "Shelf"
+      },
+      {
+        "name": "Bin",
+        "type": "tinyint",
+        "nullable": false,
+        "description": "Container on the shelf"
+      },
+      {
+        "name": "Quantity",
+        "type": "smallint",
+        "nullable": false,
+        "description": "Quantity in stock"
+      },
+      {
+        "name": "ModifiedDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Last update"
+      }
+    ]
+  },
+  {
+    "databaseKind": "SQLSERVER",
+    "owner": "Person",
+    "tableName": "Person",
+    "description": "People related to the company",
+    "columns": [
+      {
+        "name": "BusinessEntityID",
+        "type": "int",
+        "nullable": false,
+        "description": "Primary key, foreign key to Person.BusinessEntity"
+      },
+      {
+        "name": "PersonType",
+        "type": "nchar(2)",
+        "nullable": false,
+        "description": "SC store contact, IN individual customer, SP sales person, EM employee, VC vendor contact, GC general contact"
+      },
+      {
+        "name": "Title",
+        "type": "nvarchar(8)",
+        "nullable": true,
+        "description": "Courtesy title"
+      },
+      {
+        "name": "FirstName",
+        "type": "nvarchar(50)",
+        "nullable": false,
+        "description": "First name"
+      },
+      {
+        "name": "MiddleName",
+        "type": "nvarchar(50)",
+        "nullable": true,
+        "description": "Middle name"
+      },
+      {
+        "name": "LastName",
+        "type": "nvarchar(50)",
+        "nullable": false,
+        "description": "Last name"
+      },
+      {
+        "name": "EmailPromotion",
+        "type": "int",
+        "nullable": false,
+        "description": "0 no promotions, 1 from AdventureWorks, 2 also from partners"
+      },
+      {
+        "name": "ModifiedDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Last update"
+      }
+    ]
+  },
+  {
+    "databaseKind": "SQLSERVER",
+    "owner": "HumanResources",
+    "tableName": "Employee",
+    "description": "Employee data such as job title and hire date",
+    "columns": [
+      {
+        "name": "BusinessEntityID",
+        "type": "int",
+        "nullable": false,
+        "description": "Primary key, foreign key to Person.Person"
+      },
+      {
+        "name": "NationalIDNumber",
+        "type": "nvarchar(15)",
+        "nullable": false,
+        "description": "Unique national identification number"
+      },
+      {
+        "name": "LoginID",
+        "type": "nvarchar(256)",
+        "nullable": false,
+        "description": "Network login"
+      },
+      {
+        "name": "JobTitle",
+        "type": "nvarchar(50)",
+        "nullable": false,
+        "description": "Job title"
+      },
+      {
+        "name": "BirthDate",
+        "type": "date",
+        "nullable": false,
+        "description": "Date of birth"
+      },
+      {
+        "name": "HireDate",
+        "type": "date",
+        "nullable": false,
+        "description": "Date of hire"
+      },
+      {
+        "name": "SalariedFlag",
+        "type": "bit",
+        "nullable": false,
+        "description": "0 hourly, 1 salaried"
+      },
+      {
+        "name": "VacationHours",
+        "type": "smallint",
+        "nullable": false,
+        "description": "Available vacation hours"
+      },
+      {
+        "name": "SickLeaveHours",
+        "type": "smallint",
+        "nullable": false,
+        "description": "Available sick leave hours"
+      },
+      {
+        "name": "CurrentFlag",
+        "type": "bit",
+        "nullable": false,
+        "description": "0 inactive, 1 active"
+      },
+      {
+        "name": "ModifiedDate",
+        "type": "datetime",
+        "nullable": false,
+        "description": "Last update"
+      }
+    ]
+  }
+]

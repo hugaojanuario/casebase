@@ -1,0 +1,268 @@
+[
+  {
+    "databaseKind": "ORACLE",
+    "owner": "HR",
+    "tableName": "EMPLOYEES",
+    "description": "Employees of the company, one row each",
+    "columns": [
+      {
+        "name": "EMPLOYEE_ID",
+        "type": "NUMBER(6)",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "FIRST_NAME",
+        "type": "VARCHAR2(20)",
+        "nullable": true,
+        "description": "First name"
+      },
+      {
+        "name": "LAST_NAME",
+        "type": "VARCHAR2(25)",
+        "nullable": false,
+        "description": "Last name"
+      },
+      {
+        "name": "EMAIL",
+        "type": "VARCHAR2(25)",
+        "nullable": false,
+        "description": "E-mail id, unique"
+      },
+      {
+        "name": "PHONE_NUMBER",
+        "type": "VARCHAR2(20)",
+        "nullable": true,
+        "description": "Phone number with country code"
+      },
+      {
+        "name": "HIRE_DATE",
+        "type": "DATE",
+        "nullable": false,
+        "description": "Date the employee started on this job"
+      },
+      {
+        "name": "JOB_ID",
+        "type": "VARCHAR2(10)",
+        "nullable": false,
+        "description": "Current job, foreign key to JOBS"
+      },
+      {
+        "name": "SALARY",
+        "type": "NUMBER(8,2)",
+        "nullable": true,
+        "description": "Monthly salary, must be greater than zero"
+      },
+      {
+        "name": "COMMISSION_PCT",
+        "type": "NUMBER(2,2)",
+        "nullable": true,
+        "description": "Commission percentage, only for the sales department"
+      },
+      {
+        "name": "MANAGER_ID",
+        "type": "NUMBER(6)",
+        "nullable": true,
+        "description": "Manager, foreign key to EMPLOYEES"
+      },
+      {
+        "name": "DEPARTMENT_ID",
+        "type": "NUMBER(4)",
+        "nullable": true,
+        "description": "Department, foreign key to DEPARTMENTS"
+      }
+    ]
+  },
+  {
+    "databaseKind": "ORACLE",
+    "owner": "HR",
+    "tableName": "DEPARTMENTS",
+    "description": "Departments where employees work",
+    "columns": [
+      {
+        "name": "DEPARTMENT_ID",
+        "type": "NUMBER(4)",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "DEPARTMENT_NAME",
+        "type": "VARCHAR2(30)",
+        "nullable": false,
+        "description": "Department name"
+      },
+      {
+        "name": "MANAGER_ID",
+        "type": "NUMBER(6)",
+        "nullable": true,
+        "description": "Manager of the department, foreign key to EMPLOYEES"
+      },
+      {
+        "name": "LOCATION_ID",
+        "type": "NUMBER(4)",
+        "nullable": true,
+        "description": "Foreign key to LOCATIONS"
+      }
+    ]
+  },
+  {
+    "databaseKind": "ORACLE",
+    "owner": "HR",
+    "tableName": "JOBS",
+    "description": "Job titles and salary ranges",
+    "columns": [
+      {
+        "name": "JOB_ID",
+        "type": "VARCHAR2(10)",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "JOB_TITLE",
+        "type": "VARCHAR2(35)",
+        "nullable": false,
+        "description": "Job title"
+      },
+      {
+        "name": "MIN_SALARY",
+        "type": "NUMBER(6)",
+        "nullable": true,
+        "description": "Minimum salary for the title"
+      },
+      {
+        "name": "MAX_SALARY",
+        "type": "NUMBER(6)",
+        "nullable": true,
+        "description": "Maximum salary for the title"
+      }
+    ]
+  },
+  {
+    "databaseKind": "ORACLE",
+    "owner": "HR",
+    "tableName": "JOB_HISTORY",
+    "description": "Past jobs of each employee",
+    "columns": [
+      {
+        "name": "EMPLOYEE_ID",
+        "type": "NUMBER(6)",
+        "nullable": false,
+        "description": "Primary key with START_DATE, foreign key to EMPLOYEES"
+      },
+      {
+        "name": "START_DATE",
+        "type": "DATE",
+        "nullable": false,
+        "description": "First day in the job"
+      },
+      {
+        "name": "END_DATE",
+        "type": "DATE",
+        "nullable": false,
+        "description": "Last day in the job, after START_DATE"
+      },
+      {
+        "name": "JOB_ID",
+        "type": "VARCHAR2(10)",
+        "nullable": false,
+        "description": "Foreign key to JOBS"
+      },
+      {
+        "name": "DEPARTMENT_ID",
+        "type": "NUMBER(4)",
+        "nullable": true,
+        "description": "Foreign key to DEPARTMENTS"
+      }
+    ]
+  },
+  {
+    "databaseKind": "ORACLE",
+    "owner": "HR",
+    "tableName": "LOCATIONS",
+    "description": "Office, warehouse and production addresses",
+    "columns": [
+      {
+        "name": "LOCATION_ID",
+        "type": "NUMBER(4)",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "STREET_ADDRESS",
+        "type": "VARCHAR2(40)",
+        "nullable": true,
+        "description": "Street address"
+      },
+      {
+        "name": "POSTAL_CODE",
+        "type": "VARCHAR2(12)",
+        "nullable": true,
+        "description": "Postal code"
+      },
+      {
+        "name": "CITY",
+        "type": "VARCHAR2(30)",
+        "nullable": false,
+        "description": "City"
+      },
+      {
+        "name": "STATE_PROVINCE",
+        "type": "VARCHAR2(25)",
+        "nullable": true,
+        "description": "State or province"
+      },
+      {
+        "name": "COUNTRY_ID",
+        "type": "CHAR(2)",
+        "nullable": true,
+        "description": "Foreign key to COUNTRIES"
+      }
+    ]
+  },
+  {
+    "databaseKind": "ORACLE",
+    "owner": "HR",
+    "tableName": "COUNTRIES",
+    "description": "Countries",
+    "columns": [
+      {
+        "name": "COUNTRY_ID",
+        "type": "CHAR(2)",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "COUNTRY_NAME",
+        "type": "VARCHAR2(60)",
+        "nullable": true,
+        "description": "Country name"
+      },
+      {
+        "name": "REGION_ID",
+        "type": "NUMBER",
+        "nullable": true,
+        "description": "Foreign key to REGIONS"
+      }
+    ]
+  },
+  {
+    "databaseKind": "ORACLE",
+    "owner": "HR",
+    "tableName": "REGIONS",
+    "description": "World regions",
+    "columns": [
+      {
+        "name": "REGION_ID",
+        "type": "NUMBER",
+        "nullable": false,
+        "description": "Primary key"
+      },
+      {
+        "name": "REGION_NAME",
+        "type": "VARCHAR2(25)",
+        "nullable": true,
+        "description": "Region name"
+      }
+    ]
+  }
+]
