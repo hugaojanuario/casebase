@@ -90,6 +90,17 @@ A primeira versão híbrida comparava todas as palavras e era *pior* que só vet
 
 O `EXPLAIN ANALYZE` mostrou o PostgreSQL interpretando o chamado de novo para cada um dos 11.336 arquivos. Um `materialized` e uma função de ranking mais barata deixaram a triagem quatro vezes mais rápida.
 
+**Triagem com modelos locais pequenos**, as mesmas 60 issues, num runner do GitHub Actions sem GPU:
+
+| | um arquivo alterado no top 5 | causa provável, 1 a 5 | p50 |
+|---|---|---|---|
+| Só busca | 26,7% | - | 2,9 s |
+| qwen2.5:3b, prompt v1 | 30,0% | 2,8 | 26,7 s |
+| qwen2.5:3b, prompt v2 | 26,7% | 2,5 | 42,4 s |
+| llama3.2:3b, prompt v2 | 33,3% | sem nota, ele é o juiz | 25,0 s |
+
+A stack foi acertada em 98,3% dos chamados, sempre decidida pela busca. Modelos desse tamanho somam pouco: o melhor achou 4 issues a mais que a busca sozinha, pouco para afirmar que é melhor. O segundo prompt não ajudou, então o `triage-v1` continua o padrão. Hoje o valor está na busca e nos casos parecidos, não no diagnóstico escrito.
+
 **Indexação**: na versão síncrona, quem chamava esperava os vetores, a 1,3 caso por segundo. Com Kafka, a API aceitou os 1.878 casos em 14 s, e o worker terminou em 16 minutos de tempo ativo, sem nada na DLQ.
 
 **Carga**, 5 usuários simultâneos num runner do GitHub Actions sem GPU, 300 casos ([detalhes](load-tests/README.md)):
@@ -108,8 +119,7 @@ Salvo indicação, medido num MacBook de 8 GB, na bateria e dividido com outros 
 
 - As perguntas da busca foram escritas por um assistente de IA no papel de analista de suporte, não tiradas de chamados reais.
 - O mapa de código vem da versão atual de cada repositório, então pode já conter arquivos criados pelas correções em teste.
-- A triagem com modelo de linguagem funciona, mas a qualidade ainda não foi medida no dataset inteiro.
-- O modelo que dá nota à causa provável ainda não foi validado contra notas humanas. O [passo a passo](eval/README.md) está pronto.
+- O modelo que dá nota à causa provável é pequeno e ainda não foi validado contra notas humanas. O [passo a passo](eval/README.md) está pronto.
 - O código do [Datadog](infra/datadog) e da [AWS](docs/aws.md) passa no `terraform validate`, mas nunca foi aplicado numa conta real.
 - Uma chave de API por instalação, sem usuários nem permissões. Foi pensado para uma pessoa ou um time pequeno.
 - A redação usa padrões e uma lista de termos. Reduz o risco, mas não dispensa revisar o que você registra.

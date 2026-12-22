@@ -96,6 +96,17 @@ The first hybrid version matched every word and was *worse* than vectors alone (
 
 `EXPLAIN ANALYZE` showed PostgreSQL parsing the ticket again for each of the 11,336 files. One `materialized` and a cheaper ranking function made triage four times faster.
 
+**Triage with small local models**, the same 60 issues, on a GitHub Actions runner without GPU:
+
+| | a changed file in the top 5 | probable cause, 1 to 5 | p50 |
+|---|---|---|---|
+| Search only | 26.7% | - | 2.9 s |
+| qwen2.5:3b, prompt v1 | 30.0% | 2.8 | 26.7 s |
+| qwen2.5:3b, prompt v2 | 26.7% | 2.5 | 42.4 s |
+| llama3.2:3b, prompt v2 | 33.3% | not scored, it is the judge | 25.0 s |
+
+The stack was right in 98.3% of the tickets, always decided by the search. Models of this size add little: the best one found 4 more issues than search alone, too few to call it better. The second prompt did not help, so `triage-v1` stays the default. Today the value is in the search and in the similar cases, not in the written diagnosis.
+
 **Indexing**: with synchronous indexing the caller waited for the vectors, 1.3 cases per second. Through Kafka the API accepted the 1,878 cases in 14 s, and the worker finished them in 16 minutes of active time, with nothing in the dead letter topics.
 
 **Load**, 5 simultaneous users on a GitHub Actions runner without GPU, 300 cases ([details](load-tests/README.md)):
@@ -114,8 +125,7 @@ Except where noted, measured on a MacBook with 8 GB, on battery and shared with 
 
 - The search questions were written by an AI assistant playing a support analyst, not taken from real tickets.
 - The code map comes from the current version of each repository, so it may already contain files created by the fixes under test.
-- Triage with a language model works, but its quality was not measured over the whole dataset yet.
-- The model that scores the probable cause was not validated against human scores yet. The [procedure](eval/README.md) is ready.
+- The model that scores the probable cause is small and was not validated against human scores yet. The [procedure](eval/README.md) is ready.
 - The [Datadog](infra/datadog) and [AWS](docs/aws.md) code passes `terraform validate`, but was never applied to a real account.
 - One API key per installation, no users or permissions. It was designed for one person or a small team.
 - Redaction uses patterns and a list of terms. It reduces the risk, but does not replace reviewing what you register.
