@@ -15,7 +15,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class TriageTestConfiguration {
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka-native:4.2.0");
+    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka-native:4.2.0")
+            .withStartupAttempts(3);
 
     @Bean
     @ServiceConnection
