@@ -1,0 +1,37 @@
+{
+  "name" : "Case search",
+  "dataset" : "search-v1.jsonl",
+  "items" : 40,
+  "createdAt" : "2026-12-22T11:30:51.219092784Z",
+  "config" : {
+    "note" : "300 public cases, bge-m3, GitHub Actions runner"
+  },
+  "rows" : [ {
+    "variant" : "FULL_TEXT",
+    "metrics" : {
+      "recall@5" : 0.6,
+      "hit@1" : 0.325,
+      "MRR@10" : 0.438,
+      "p50 ms" : 10.0,
+      "p95 ms" : 17.0
+    }
+  }, {
+    "variant" : "VECTOR",
+    "metrics" : {
+      "recall@5" : 1.0,
+      "hit@1" : 0.925,
+      "MRR@10" : 0.958,
+      "p50 ms" : 154.0,
+      "p95 ms" : 200.0
+    }
+  }, {
+    "variant" : "HYBRID",
+    "metrics" : {
+      "recall@5" : 1.0,
+      "hit@1" : 0.925,
+      "MRR@10" : 0.958,
+      "p50 ms" : 181.0,
+      "p95 ms" : 216.0
+    }
+  } ]
+}
