@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import dev.casebase.events.CaseRegistered;
+import dev.casebase.events.DocumentRegistered;
 import dev.casebase.events.EventCodec;
 import dev.casebase.events.EventEnvelope;
 import dev.casebase.events.EventType;
@@ -18,6 +19,7 @@ import dev.casebase.knowledge.KnowledgeTestConfiguration;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto.CodeFileDto;
 import dev.casebase.knowledge.domain.codefile.service.CodeFileService;
+import dev.casebase.knowledge.domain.document.service.DocumentService;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
 import dev.casebase.knowledge.domain.supportcase.enums.CaseSource;
 import dev.casebase.knowledge.domain.supportcase.enums.CaseStatus;
@@ -43,6 +45,8 @@ class IndexingConsumerTest {
     SupportCaseService cases;
     @Autowired
     CodeFileService files;
+    @Autowired
+    DocumentService documents;
     @Autowired
     KafkaTemplate<String, String> kafka;
     @Autowired
@@ -118,6 +122,14 @@ class IndexingConsumerTest {
 
         awaitIndexed(id);
         assertThat(dlq("not json")).isTrue();
+    }
+
+    @Test
+    void indexesADocument() {
+        UUID id = documents.register("a.md", "# A\n\ntext").getId();
+        kafka.send(EventType.DOCUMENT_REGISTERED.topic(), id.toString(),
+            codec.write(EventEnvelope.of(new DocumentRegistered(id)))).join();
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(chunkIds(id)).hasSize(1));
     }
 
     @Test
