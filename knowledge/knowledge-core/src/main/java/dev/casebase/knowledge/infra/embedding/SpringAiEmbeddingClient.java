@@ -7,7 +7,8 @@ import org.springframework.ai.embedding.EmbeddingModel;
 
 public class SpringAiEmbeddingClient implements EmbeddingClient {
 
-    private static final int BATCH = 32;
+    /** Small, because without a GPU each text may take seconds and the whole batch shares one timeout. */
+    private static final int BATCH = 8;
 
     private final EmbeddingModel embeddingModel;
     private final String model;
