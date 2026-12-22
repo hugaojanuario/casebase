@@ -1,0 +1,72 @@
+# Modo time
+
+Um servidor com o conhecimento de todos, e cada dev usando o próprio Claude Code como motor.
+
+```mermaid
+flowchart LR
+    A[Claude Code da Ana] & B[Claude Code do Beto] -- MCP + chave pessoal --> S[casebase no servidor]
+    P[Painel web] --> S
+    S --> DB[(casos, documentos e mapa de código)]
+    G[Repositórios Git] -- a cada hora --> S
+```
+
+O servidor busca, e o Claude de cada um raciocina. Por isso não é preciso contratar um modelo de chat: o servidor só usa o `bge-m3` da busca, que é local.
+
+> **Antes de começar:** o que a busca devolve vai para a conta Claude de quem perguntou. Confirme com a empresa se isso é permitido e em qual tipo de conta.
+
+## 1. Subir
+
+Siga o [modo trabalho](work-mode.md) na máquina que será o servidor. Em `.env.work`:
+
+- `CASEBASE_REDACTION_TERMS`: nomes da empresa, clientes e sistemas que devem ser mascarados;
+- `GIT_HOST` e `GIT_TOKEN`: para repositórios privados, com um token **só de leitura**.
+
+As portas só escutam em `127.0.0.1`. Para o time acessar, ponha um proxy com HTTPS (Caddy, nginx) na frente da porta `8098`, de preferência só na VPN. Essa porta serve o painel, as APIs e o MCP. Sem HTTPS, as chaves passam abertas na rede.
+
+Para não rodar modelo de chat no servidor, use `CHAT_PROVIDER=none`. O webhook do GitHub e a tela de triagem passam a mostrar só casos e arquivos.
+
+## 2. Alimentar
+
+No painel, com a chave `CASEBASE_API_KEY`:
+
+| O que você tem | Onde entra | Resultado |
+|---|---|---|
+| `.md` de chamados antigos | **Import**, *Solved cases* | casos na busca |
+| `.md` que explicam sistemas, regras e procedimentos | **Import**, *Documentation* | documentos na busca |
+| Código | **Repositories**, com o endereço HTTPS | mapa de código, atualizado a cada hora. Os `.md` do repositório viram documentos |
+| O que cada módulo faz | **Modules** | contexto lido antes de mexer no módulo |
+
+- **Formato:** qualquer `.md` entra. Títulos como *Problema*, *Causa*, *Solução* e *Arquivos alterados* são reconhecidos, e o que não for reconhecido vai para as lições. Veja o [formato de caso](case-format.md).
+- **Arquivos muito bagunçados:** use a skill `/importar-casos <pasta>` no Claude Code. Ele lê, converte e registra.
+- **Importar de novo** a mesma pasta atualiza os casos, sem duplicar. A referência é o caminho do arquivo, então não renomeie as pastas.
+- **Sempre revise** o que contém dado sensível. A redação automática reduz o risco, mas não o elimina.
+
+## 3. Conectar cada dev
+
+Em **Access**, crie uma chave com o nome da pessoa e envie os comandos que aparecem. São dois `claude mcp add`, já preenchidos. A chave só aparece uma vez.
+
+Para conferir, `claude mcp list` deve mostrar `casebase` e `casebase-triage` conectados.
+
+## 4. Usar
+
+No Claude Code, dentro do projeto:
+
+- cole o chamado e peça para investigar: ele chama `get_ticket_context`, abre os arquivos suspeitos e confirma a causa;
+- ou use o prompt pronto `/mcp__casebase__solve_ticket`;
+- ao terminar, `/fechar-chamado` registra o caso para o próximo.
+
+## 5. Manter documentado
+
+| Quando | O que fazer |
+|---|---|
+| Fechou um chamado | `/fechar-chamado` |
+| Entendeu como algo funciona | peça "registre isso como documento": o Claude usa `register_document` |
+| Mudou uma regra que vive com o código | edite o `.md` do repositório: o servidor lê sozinho |
+| Alguém saiu do time | **Access**, *Revoke* |
+
+## Limites
+
+- Todos leem tudo: não há permissão por sistema ou repositório.
+- Só os nomes de classes, métodos, tabelas e comentários de documentação entram na busca de código, não o corpo inteiro.
+- Linguagens do mapa: Java, TypeScript, JavaScript, PHP e SQL.
+- Há um token de Git por servidor.
