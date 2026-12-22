@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.UUID;
 
 import dev.casebase.knowledge.domain.codefile.dtos.CodeSearchResultDto;
+import dev.casebase.knowledge.domain.document.dtos.DocumentResponseDto;
+import dev.casebase.knowledge.domain.document.dtos.DocumentSearchResultDto;
+import dev.casebase.knowledge.domain.document.dtos.DocumentSummaryDto;
+import dev.casebase.knowledge.domain.document.service.DocumentService;
 import dev.casebase.knowledge.domain.module.dtos.ModuleContextDto;
 import dev.casebase.knowledge.domain.module.service.ModuleContextService;
 import dev.casebase.knowledge.domain.savedquery.dtos.SavedQueryResponseDto;
@@ -12,6 +16,7 @@ import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
 import dev.casebase.knowledge.domain.search.enums.SearchMode;
 import dev.casebase.knowledge.domain.search.service.CaseSearchService;
 import dev.casebase.knowledge.domain.search.service.CodeSearchService;
+import dev.casebase.knowledge.domain.search.service.DocumentSearchService;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseResponseDto;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseSummaryDto;
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
@@ -34,15 +39,20 @@ public class KnowledgeMcpTools {
 
     private final CaseSearchService search;
     private final CodeSearchService code;
+    private final DocumentSearchService documentSearch;
+    private final DocumentService documents;
     private final SupportCaseService cases;
     private final ModuleContextService modules;
     private final TableSchemaService schemas;
     private final SavedQueryService queries;
 
-    public KnowledgeMcpTools(CaseSearchService search, CodeSearchService code, SupportCaseService cases,
+    public KnowledgeMcpTools(CaseSearchService search, CodeSearchService code,
+            DocumentSearchService documentSearch, DocumentService documents, SupportCaseService cases,
             ModuleContextService modules, TableSchemaService schemas, SavedQueryService queries) {
         this.search = search;
         this.code = code;
+        this.documentSearch = documentSearch;
+        this.documents = documents;
         this.cases = cases;
         this.modules = modules;
         this.schemas = schemas;
@@ -68,11 +78,7 @@ public class KnowledgeMcpTools {
         Use the id returned by search_similar_cases or get_module_context.""",
         annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public CaseResponseDto getCase(@McpToolParam(description = "Case id (UUID)") String id) {
-        try {
-            return new CaseResponseDto(cases.get(UUID.fromString(required(id, "id").strip())));
-        } catch (IllegalArgumentException e) {
-            throw new BusinessRuleException("id must be a UUID returned by search_similar_cases.");
-        }
+        return new CaseResponseDto(cases.get(uuid(id, "search_similar_cases")));
     }
 
     @McpTool(name = "search_code", description = """
@@ -88,6 +94,35 @@ public class KnowledgeMcpTools {
             @McpToolParam(description = "Maximum results, 1 to 20. Default 5.", required = false) Integer limit) {
         return code.search(required(query, "query"), repo == null || repo.isBlank() ? null : repo.strip(),
             SearchMode.HYBRID, limit(limit));
+    }
+
+    @McpTool(name = "search_documents", description = """
+        Search the documentation of the systems: how things work, business rules, runbooks, setup and the Markdown \
+        files of the repositories. Call this when you need to understand something that is not a past ticket. Returns \
+        the best excerpt of each document; call get_document with the id to read all of it.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public List<DocumentSearchResultDto> searchDocuments(
+            @McpToolParam(description = "What you want to know, in natural language. Portuguese or English.") String query,
+            @McpToolParam(description = "Maximum results, 1 to 20. Default 5.", required = false) Integer limit) {
+        return documentSearch.search(required(query, "query"), SearchMode.HYBRID, limit(limit));
+    }
+
+    @McpTool(name = "get_document", description = """
+        Read one document in full, in Markdown. Use the id returned by search_documents.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public DocumentResponseDto getDocument(@McpToolParam(description = "Document id (UUID)") String id) {
+        return new DocumentResponseDto(documents.get(uuid(id, "search_documents")));
+    }
+
+    @McpTool(name = "register_document", description = """
+        Save documentation so the whole team finds it: how a module works, a business rule, a runbook. Call this only \
+        when the user agrees. A solved ticket goes to register_case instead. Sensitive data is redacted. The same path \
+        replaces the document, so search_documents first to update the existing one instead of creating another.""",
+        annotations = @McpAnnotations(idempotentHint = true, openWorldHint = false))
+    public DocumentSummaryDto registerDocument(
+            @McpToolParam(description = "Path that identifies it, for example billing/invoice-export.md") String path,
+            @McpToolParam(description = "The whole document in Markdown, starting with a # title") String markdown) {
+        return new DocumentSummaryDto(documents.register(required(path, "path"), markdown));
     }
 
     @McpTool(name = "get_module_context", description = """
@@ -131,6 +166,14 @@ public class KnowledgeMcpTools {
         annotations = @McpAnnotations(destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public CaseSummaryDto registerCase(@McpToolParam(description = "The whole case in Markdown") String markdown) {
         return new CaseSummaryDto(cases.importMarkdown(markdown));
+    }
+
+    private static UUID uuid(String id, String tool) {
+        try {
+            return UUID.fromString(required(id, "id").strip());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessRuleException("id must be a UUID returned by " + tool + ".");
+        }
     }
 
     private static int limit(Integer limit) {
