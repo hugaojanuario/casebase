@@ -39,6 +39,7 @@ No painel, com a chave `CASEBASE_API_KEY`:
 - **Formato:** qualquer `.md` entra. Títulos como *Problema*, *Causa*, *Solução* e *Arquivos alterados* são reconhecidos, e o que não for reconhecido vai para as lições. Veja o [formato de caso](case-format.md).
 - **Arquivos muito bagunçados:** use a skill `/importar-casos <pasta>` no Claude Code. Ele lê, converte e registra.
 - **Importar de novo** a mesma pasta atualiza os casos, sem duplicar. A referência é o caminho do arquivo, então não renomeie as pastas.
+- **Primeira carga:** tudo é encontrado pelas palavras em poucos instantes. A busca por significado chega depois, conforme os vetores ficam prontos. Sem GPU isso pode levar horas em repositórios grandes, e o **Status** mostra quanto falta.
 - **Sempre revise** o que contém dado sensível. A redação automática reduz o risco, mas não o elimina.
 
 ## 3. Conectar cada dev
