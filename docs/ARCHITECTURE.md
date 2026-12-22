@@ -30,7 +30,7 @@ Documento vivo. Toda decisão importante vira um ADR em `docs/adr/`. Se escolher
    | | Modo demo (público) | Modo trabalho (local) |
       |---|---|---|
    | Dados | issues e PRs de projetos open source + schemas de exemplo | seus chamados, redigidos |
-   | Onde roda | local e AWS | só na sua máquina |
+   | Onde roda | local e AWS | na sua máquina, ou num servidor do time ([modo time](team-mode.md)) |
    | IA | Ollama ou Bedrock | Ollama (local) |
    | Onde ficam os dados | banco do compose ou RDS | volume fora do repo (`~/.casebase`) |
    | Configuração | `.env.example` versionado | `.env.work` no `.gitignore` |
@@ -86,7 +86,9 @@ Versões exatas: sempre a última estável no start.spring.io no momento de cria
 
 ```mermaid
 flowchart LR
-    CC[Claude Code]
+    CC[Claude Code de cada dev]
+    UI[Painel Angular]
+    GIT[Repositórios Git]
     IMP[github-importer]
  
     subgraph KN[Contexto Knowledge]
@@ -107,6 +109,9 @@ flowchart LR
  
     CC -- MCP --> API
     CC -- MCP --> TR
+    UI -- REST --> API
+    UI -- REST --> TR
+    GIT -- último commit --> WK
     IMP -- REST --> API
     IMP -- eventos --> K
     API -- outbox --> K
@@ -132,8 +137,13 @@ flowchart LR
 | `knowledge-api` | dono dos dados de conhecimento. CRUD, importação de `.md`, busca híbrida, servidor MCP de contexto |
 | `knowledge-worker` | consome eventos e faz o trabalho pesado: redação, chunking, embeddings e indexação |
 | `triage-service` | triagem de chamados (síncrona por HTTP/MCP e assíncrona por Kafka), com dados próprios |
+| `ui` | painel web: busca, triagem, importação de `.md`, repositórios, módulos, chaves e status. Também é a porta única do MCP |
 | `github-importer` | ferramenta (CLI) que transforma issues e PRs públicos em casos e gera o dataset de avaliação |
 | `eval-runner` | roda a avaliação e gera relatórios versionados |
+
+### Quem raciocina
+
+Com um dev conectado, quem dá o diagnóstico é o Claude dele: o servidor só entrega as evidências (`get_ticket_context`). O modelo do servidor fica para o que chega sem ninguém na frente, como o webhook do GitHub. Motivos no [ADR 0012](adr/0012-the-assistant-of-the-developer-as-engine.md).
 
 ### Por que esses limites
 
@@ -198,11 +208,15 @@ sequenceDiagram
 |---|---|
 | `systems` | id, name, description |
 | `modules` | id, system_id, name, description, stack, paths |
-| `cases` | id, external_ref, title, symptom, root_cause, solution, stack, module_id, tags, files_changed, status, source, resolved_at, created_at |
+| `cases` | id, external_ref, title, symptom, root_cause, solution, stack, module_id, tags, files_changed, status, source, registered_by, resolved_at, created_at |
 | `case_queries` | id, case_id, dialect, sql, description |
 | `saved_queries` | id, title, dialect, sql, description, tags |
 | `table_schemas` | id, database_kind (ORACLE, SQLSERVER, POSTGRES), owner, table_name, columns (jsonb), description |
 | `code_files` | id, repo, path, language, symbols, summary |
+| `code_contents` | code_file_id, content (fonte mascarado) |
+| `documents` | id, repo, path, title, content, registered_by |
+| `repositories` | id, name, url, branch, status, error, commit_id, code_files, documents, synced_at |
+| `access_keys` | id, name, key_hash, last_used_at, revoked_at |
 | `chunks` | id, source_type, source_id, content, tsv (tsvector), embedding vector(1024), embedding_model, metadata (jsonb) |
 | `outbox` | id, aggregate_type, aggregate_id, event_type, payload (jsonb), created_at, published_at |
 | `processed_events` | event_id, consumer, processed_at |
@@ -240,6 +254,8 @@ O payload leva só IDs (notificação de evento). Quem consome busca o estado at
 | Tópico | Produtor | Consumidor | Chave | Quando |
 |---|---|---|---|---|
 | `casebase.case.registered.v1` | knowledge-api (outbox) | knowledge-worker | caseId | caso criado ou editado |
+| `casebase.document.registered.v1` | knowledge-api e worker (outbox) | knowledge-worker | documentId | documento criado ou editado |
+| `casebase.repo.sync-requested.v1` | knowledge-api (outbox) | knowledge-worker | repositoryId | repositório cadastrado, botão ou a cada hora |
 | `casebase.repo.updated.v1` | github-importer | knowledge-worker | repo | reindexar o code map |
 | `casebase.reindex.requested.v1` | knowledge-api (admin) | knowledge-worker | sourceId | troca de modelo de embedding |
 | `casebase.ticket.opened.v1` | github-importer | triage-service | ticketId | triagem em lote |
@@ -260,7 +276,12 @@ Garantias: outbox (não perde evento), consumidor idempotente (não processa dua
 | knowledge | `get_table_schema(database, table)` | colunas, tipos e descrição | 2 |
 | knowledge | `search_saved_queries(query, dialect?)` | queries salvas | 2 |
 | knowledge | `register_case(markdown)` | importa um caso (com redação) | 2 |
-| triage | `triage_ticket(description)` | stack, casos, arquivos suspeitos, causa provável e confiança | 5 |
+| knowledge | `search_code(query, repo?, limit)` | arquivos do mapa de código | 11 |
+| knowledge | `read_code_file(repo, path, firstLine?)` | fonte guardado no servidor, para quem não tem o repositório | 11 |
+| knowledge | `search_documents(query, limit)`, `get_document(id)` | documentação dos sistemas | 11 |
+| knowledge | `register_document(path, markdown)` | salva documentação (com redação) | 11 |
+| triage | `get_ticket_context(description, repo?)` | evidências do chamado, sem modelo: quem conclui é o Claude do dev | 11 |
+| triage | `triage_ticket(description)` | stack, casos, arquivos suspeitos, causa provável e confiança, pelo modelo do servidor | 5 |
 
 A descrição de cada tool é o "prompt" que o Claude lê para decidir quando usá-la. Ela merece o mesmo cuidado do código.
  
@@ -279,6 +300,7 @@ casebase/
 │   └── runbooks/                # um por alerta do Datadog
 ├── libs/
 │   ├── event-contracts/         # envelope + eventos v1
+│   ├── code-map/                # nomes pesquisáveis de um arquivo fonte
 │   └── service-commons/         # segurança, redação, cache e erros comuns
 ├── knowledge/
 │   ├── knowledge-core/          # domínio, casos de uso e persistência (Etapa 4)
@@ -324,7 +346,7 @@ Estimativas grosseiras, em ritmo de meio período. Sem pressa: só passa para a 
 
 ### Onde paramos
 
-O código das etapas 0 a 9 está pronto e testado, e a etapa 10 tem UI, webhook do GitHub e prompts/resources MCP. O que falta depende de você, porque exige conta, uso real ou julgamento humano:
+O código das etapas 0 a 9 está pronto e testado, a etapa 10 tem UI, webhook do GitHub e prompts/resources MCP, e a etapa 11 trouxe o modo time. O que falta depende de você, porque exige conta, uso real ou julgamento humano:
 
 - **Uso real:** duas semanas de diário (Etapa 2).
 - **Avaliação:** dar as 20 notas humanas que validam o juiz (Etapa 6, passo a passo em `eval/README.md`).
@@ -503,6 +525,21 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 - [ ] Datadog LLM Observability (verificar suporte a Java na época)
 - [x] MCP resources e prompts
 - [ ] OAuth no servidor MCP
+
+### Etapa 11 — Modo time
+
+**Objetivo:** um servidor com o conhecimento do time, e o Claude Code de cada dev como motor. Guia em [team-mode.md](team-mode.md).
+
+- [x] `get_ticket_context` e `search_code`: o diagnóstico fica com o Claude do dev (ADR 0012)
+- [x] Chave por dev, com revogação e autoria dos casos (ADR 0013)
+- [x] Documentos: importação, busca e tools MCP
+- [x] Importação de `.md` antigos em qualquer formato + skill `importar-casos`
+- [x] Repositórios lidos pelo servidor e atualizados a cada hora (ADR 0014)
+- [x] Painel: importação, repositórios, módulos, acesso e status
+- [x] MCP pela mesma porta do painel
+- [ ] Plugin do Claude Code com o MCP e as skills, para instalar com um comando
+- [ ] Servidor do time com HTTPS (proxy na frente da porta do painel)
+- [ ] Medir o diagnóstico feito pelo Claude Code com o mesmo dataset da triagem
 
 ---
 
