@@ -8,6 +8,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 
 public interface SystemModuleRepository extends JpaRepository<SystemModule, UUID> {
@@ -23,4 +25,9 @@ public interface SystemModuleRepository extends JpaRepository<SystemModule, UUID
     @EntityGraph(attributePaths = "system")
     @Query("select m from SystemModule m where :systemId is null or m.system.id = :systemId")
     Page<SystemModule> list(UUID systemId, Pageable pageable);
+
+    /** Safe when two imports create the same module at the same time. */
+    @Modifying
+    @NativeQuery("insert into knowledge.modules (system_id, name) values (:systemId, :name) on conflict do nothing")
+    void insertIfMissing(UUID systemId, String name);
 }

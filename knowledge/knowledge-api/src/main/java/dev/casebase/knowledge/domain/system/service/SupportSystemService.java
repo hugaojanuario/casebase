@@ -46,7 +46,9 @@ public class SupportSystemService {
     @Transactional
     public SupportSystem findOrCreate(String name) {
         String clean = redactor.redact(name).strip();
-        return systems.findByNameIgnoreCase(clean)
-            .orElseGet(() -> systems.save(new SupportSystem(clean, null)));
+        return systems.findByNameIgnoreCase(clean).orElseGet(() -> {
+            systems.insertIfMissing(clean);
+            return systems.findByNameIgnoreCase(clean).orElseThrow();
+        });
     }
 }
