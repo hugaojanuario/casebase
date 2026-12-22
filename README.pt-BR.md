@@ -12,6 +12,9 @@ Na sustentação, cada dia passa por sistemas em Java, Angular, PHP, Oracle e SQ
 
 - **Base de conhecimento:** sistemas, módulos, chamados resolvidos (casos), schemas de tabelas e queries salvas.
 - **Servidor MCP:** o Claude Code consulta a base sozinho: casos parecidos, contexto do módulo, schemas.
+- **Documentação e código:** importa Markdown em qualquer formato e lê os repositórios do time a cada hora, para saber qual arquivo faz o quê.
+- **Seu assistente é o motor:** cada dev conecta o próprio Claude Code com uma chave pessoal. O servidor entrega as evidências, sem precisar de modelo pago.
+- **Painel:** importação, repositórios, módulos, chaves de acesso e status no navegador.
 - **Triagem com IA:** para um chamado novo, sugere a stack, casos parecidos, arquivos suspeitos e a causa provável.
 - **Avaliação:** números medidos de quanto a busca e a triagem acertam.
 
@@ -121,7 +124,8 @@ Salvo indicação, medido num MacBook de 8 GB, na bateria e dividido com outros 
 - O mapa de código vem da versão atual de cada repositório, então pode já conter arquivos criados pelas correções em teste.
 - O modelo que dá nota à causa provável é pequeno e ainda não foi validado contra notas humanas. O [passo a passo](eval/README.md) está pronto.
 - O código do [Datadog](infra/datadog) e da [AWS](docs/aws.md) passa no `terraform validate`, mas nunca foi aplicado numa conta real.
-- Uma chave de API por instalação, sem usuários nem permissões. Foi pensado para uma pessoa ou um time pequeno.
+- Cada pessoa tem uma chave, mas todos leem tudo: não há permissão por sistema ou repositório.
+- O diagnóstico feito por um Claude Code conectado ainda não foi medido. Os números acima são da busca e dos modelos pequenos do servidor.
 - A redação usa padrões e uma lista de termos. Reduz o risco, mas não dispensa revisar o que você registra.
 
 ## Privacidade
@@ -130,6 +134,6 @@ Este repositório é público e **não contém dado de empresa**. A demo usa só
 
 ## Mais
 
-[Arquitetura e roadmap](docs/ARCHITECTURE.md) · [Decisões (ADRs, em inglês)](docs/adr) · [Modo trabalho](docs/work-mode.md) · [Formato do caso](docs/case-format.md) · [Webhook do GitHub](docs/github-webhook.md) · [Runbooks](docs/runbooks/README.md)
+[Arquitetura e roadmap](docs/ARCHITECTURE.md) · [Decisões (ADRs, em inglês)](docs/adr) · [Modo trabalho](docs/work-mode.md) · [Modo time](docs/team-mode.md) · [Formato do caso](docs/case-format.md) · [Webhook do GitHub](docs/github-webhook.md) · [Runbooks](docs/runbooks/README.md)
 
 Licença [MIT](LICENSE).
