@@ -1,7 +1,7 @@
 :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
 body { margin: 0; }
 header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .75rem 1.5rem; border-bottom: 1px solid #8884; }
-nav { display: flex; gap: 1rem; flex: 1; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; flex: 1; }
 nav a { color: inherit; text-decoration: none; opacity: .7; }
 nav a.active { opacity: 1; text-decoration: underline; text-underline-offset: .4em; }
 main { max-width: 60rem; margin: 0 auto; padding: 1.5rem; }
@@ -22,3 +22,13 @@ code { overflow-wrap: anywhere; }
 table { border-collapse: collapse; font-size: .85rem; }
 th, td { padding: .4rem .6rem; border-bottom: 1px solid #8884; text-align: left; white-space: nowrap; }
 td.number { text-align: right; font-variant-numeric: tabular-nums; }
+form input.short { flex: 0 1 11rem; }
+form.key input { width: 9rem; }
+label.file { padding: .45rem .6rem; border: 1px solid #8888; border-radius: .4rem; cursor: pointer; }
+label.file:focus-within { outline: 2px solid; }
+label.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.danger { background: light-dark(#a40000, #ff9a9a); color: light-dark(#fff, #000); }
+ul.rows { list-style: none; padding: 0; }
+ul.rows li { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: .4rem 0; border-bottom: 1px solid #8884; }
+ul.rows span { min-width: 0; overflow-wrap: anywhere; }
