@@ -19,7 +19,7 @@ public class CaseSearchRepository {
      * still waiting for their vectors are matched by all the words, or they would be invisible until then.
      */
     private static final String SEARCH = """
-        with q as (select any_term_query(:text) as tsq, any_term_query(:query) as every_word),
+        with q as materialized (select any_term_query(:text) as tsq, any_term_query(:query) as every_word),
         text_hits as (
             select c.id, row_number() over (order by ts_rank_cd(c.tsv,
                        case when c.status = 'REGISTERED' then q.every_word else q.tsq end, 1) desc, c.id) as position
