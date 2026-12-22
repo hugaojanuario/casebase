@@ -8,6 +8,7 @@ import dev.casebase.knowledge.domain.module.service.ModuleContextService;
 import dev.casebase.knowledge.domain.savedquery.dtos.SavedQueryResponseDto;
 import dev.casebase.knowledge.domain.savedquery.service.SavedQueryService;
 import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
+import dev.casebase.knowledge.domain.search.enums.SearchMode;
 import dev.casebase.knowledge.domain.search.service.CaseSearchService;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseResponseDto;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseSummaryDto;
@@ -55,7 +56,7 @@ public class KnowledgeMcpTools {
             @McpToolParam(description = "Only cases of this stack: java, angular, php, oracle, sqlserver or postgres. "
                 + "Leave out when unsure.", required = false) String stack,
             @McpToolParam(description = "Maximum results, 1 to 20. Default 5.", required = false) Integer limit) {
-        return search.search(required(query, "query"), Stack.from(stack), limit(limit));
+        return search.search(required(query, "query"), Stack.from(stack), SearchMode.HYBRID, limit(limit));
     }
 
     @McpTool(name = "get_case", description = """

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
+import dev.casebase.knowledge.domain.search.enums.SearchMode;
 import dev.casebase.knowledge.domain.search.service.CaseSearchService;
 import dev.casebase.knowledge.domain.supportcase.SupportCase;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
@@ -66,8 +67,9 @@ public class CaseApiController {
     @GetMapping("/search")
     @Operation(summary = "Search similar cases")
     List<CaseSearchResultDto> search(@RequestParam @NotBlank String q, @RequestParam(required = false) String stack,
+            @RequestParam(defaultValue = "HYBRID") SearchMode mode,
             @RequestParam(defaultValue = "5") @Min(1) @Max(50) int limit) {
-        return search.search(q, Stack.from(stack), limit);
+        return search.search(q, Stack.from(stack), mode, limit);
     }
 
     @PostMapping
