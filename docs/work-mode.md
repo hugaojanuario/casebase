@@ -7,7 +7,7 @@ Roda só na sua máquina, com os dados em `~/.casebase` (fora do repositório).
 ## Subir
 
 ```bash
-cp infra/docker/.env.work.example infra/docker/.env.work   # preencha os três valores
+cp infra/docker/.env.work.example infra/docker/.env.work   # preencha os quatro valores
 docker compose -f infra/docker/compose.work.yaml --env-file infra/docker/.env.work up -d --build --wait
 ```
 
@@ -17,9 +17,10 @@ docker compose -f infra/docker/compose.work.yaml --env-file infra/docker/.env.wo
 
 ```bash
 claude mcp add --transport http casebase http://localhost:8090/mcp --header "X-API-Key: <CASEBASE_API_KEY>"
+claude mcp add --transport http casebase-triage http://localhost:8092/mcp --header "X-API-Key: <CASEBASE_API_KEY>"
 ```
 
-No modo demo a porta é a `8080`.
+No modo demo as portas são `8080` e `8082`.
 
 ## Fechar um chamado
 
