@@ -2,14 +2,13 @@ package dev.casebase.importer.command;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import dev.casebase.importer.dataset.TemporalSplit;
 import dev.casebase.importer.github.ImportedCase;
 import dev.casebase.importer.knowledge.KnowledgeClient;
 import org.slf4j.Logger;
@@ -39,18 +38,17 @@ public class LoadCommand implements Command {
 
     @Override
     public String usage() {
-        return "--in=data/cases/name.jsonl [--opened-before=2026-10-01] [--threads=4]";
+        return "--in=data/cases/name.jsonl [--solved-before=2026-10-01] [--threads=4]";
     }
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
         Path in = Path.of(Command.required(args, "in"));
-        Instant before = LocalDate.parse(Command.optional(args, "opened-before", "9999-01-01"))
-            .atStartOfDay(ZoneOffset.UTC).toInstant();
+        LocalDate before = LocalDate.parse(Command.optional(args, "solved-before", "9999-01-01"));
         int threads = Integer.parseInt(Command.optional(args, "threads", "4"));
 
         List<ImportedCase> cases = Files.readAllLines(in).stream().map(l -> json.readValue(l, ImportedCase.class))
-            .filter(c -> c.openedAt().isBefore(before)).toList();
+            .filter(c -> TemporalSplit.inBase(c, before)).toList();
         AtomicInteger failed = new AtomicInteger();
         long start = System.nanoTime();
         try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
