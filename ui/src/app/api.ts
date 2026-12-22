@@ -206,5 +206,5 @@ export class Api {
 }
 
 export function message(error: HttpErrorResponse): string {
-  return error.status === 401 ? 'Enter a valid API key above.' : (error.error?.detail ?? 'The service did not answer.');
+  return error.status === 401 ? 'This key is no longer valid. Log in again.' : (error.error?.detail ?? 'The service did not answer.');
 }

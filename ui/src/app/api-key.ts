@@ -7,10 +7,13 @@ const STORAGE = 'casebase-api-key';
 @Injectable({ providedIn: 'root' })
 export class ApiKey {
   readonly value = signal(sessionStorage.getItem(STORAGE) ?? '');
+  /** Changes on every attempt, so the same key can be tried again. */
+  readonly attempts = signal(0);
 
   set(key: string): void {
     sessionStorage.setItem(STORAGE, key);
     this.value.set(key);
+    this.attempts.update((n) => n + 1);
   }
 }
 
