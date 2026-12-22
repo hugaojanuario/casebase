@@ -117,10 +117,6 @@ public class SupportCase extends BaseEntity {
         this.storageKey = storageKey;
     }
 
-    public void markIndexed() {
-        this.status = CaseStatus.INDEXED;
-    }
-
     public String getExternalRef() {
         return externalRef;
     }
