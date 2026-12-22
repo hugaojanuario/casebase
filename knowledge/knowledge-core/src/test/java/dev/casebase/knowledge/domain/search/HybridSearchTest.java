@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import dev.casebase.knowledge.FakeEmbeddingClient;
-import dev.casebase.knowledge.IntegrationTest;
+import dev.casebase.knowledge.CoreIntegrationTest;
 import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
 import dev.casebase.knowledge.domain.search.enums.SearchMode;
 import dev.casebase.knowledge.domain.search.service.CaseSearchService;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-@IntegrationTest
+@CoreIntegrationTest
 class HybridSearchTest {
 
     @Autowired

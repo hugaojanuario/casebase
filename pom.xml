@@ -18,6 +18,7 @@
 	<description>Support memory with AI: knowledge base, MCP server and ticket triage</description>
 
 	<modules>
+		<module>knowledge/knowledge-core</module>
 		<module>knowledge/knowledge-api</module>
 		<module>tools/github-importer</module>
 		<module>tools/eval-runner</module>

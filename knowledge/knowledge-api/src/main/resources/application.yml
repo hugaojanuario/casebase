@@ -2,23 +2,7 @@ spring:
   application:
     name: knowledge-api
   config:
-    import: optional:file:.env[.properties]
-  datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:casebase}
-    username: ${DB_USER:casebase}
-    password: ${DB_PASSWORD:casebase}
-    hikari:
-      connection-init-sql: SET search_path TO knowledge, public
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
-    properties:
-      hibernate:
-        default_schema: knowledge
-  flyway:
-    schemas: knowledge
-    default-schema: knowledge
+    import: classpath:knowledge-core.yml, optional:file:.env[.properties]
   data:
     web:
       pageable:
@@ -29,13 +13,6 @@ spring:
       max-file-size: 2MB
       max-request-size: 3MB
   ai:
-    model:
-      embedding: ${EMBEDDING_PROVIDER:ollama}
-      chat: none
-    ollama:
-      base-url: ${OLLAMA_URL:http://localhost:11434}
-      embedding:
-        model: ${EMBEDDING_MODEL:bge-m3}
     mcp:
       server:
         name: casebase-knowledge
@@ -66,12 +43,6 @@ springdoc:
     path: /swagger-ui.html
 
 casebase:
-  embedding:
-    model: ${EMBEDDING_MODEL:bge-m3}
   security:
     enabled: ${CASEBASE_SECURITY_ENABLED:true}
     api-key: ${CASEBASE_API_KEY:}
-  redaction:
-    terms: ${CASEBASE_REDACTION_TERMS:}
-  storage:
-    path: ${CASEBASE_STORAGE_PATH:data/storage}
