@@ -1,0 +1,3 @@
+### Send the dead letters of one event type back to its topic
+POST {{baseUrl}}/admin/dlq/case.registered/reprocess
+X-API-Key: {{apiKey}}
