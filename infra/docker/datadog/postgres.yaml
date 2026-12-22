@@ -1,0 +1,10 @@
+init_config: {}
+
+instances:
+  - host: db
+    port: 5432
+    username: casebase
+    password: casebase
+    dbname: casebase
+    tags:
+      - service:casebase

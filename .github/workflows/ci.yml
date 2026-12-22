@@ -29,6 +29,43 @@ jobs:
       - name: Build and test
         run: ./mvnw -B verify
 
+  images:
+    name: Image of ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        module: [knowledge/knowledge-api, knowledge/knowledge-worker, triage/triage-service]
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build --build-arg MODULE=${{ matrix.module }} .
+
+  infra:
+    name: Infrastructure as code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive infra
+      - name: Validate
+        run: |
+          for dir in infra/datadog infra/terraform; do
+            [ -d "$dir" ] || continue
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+      - name: Compose files
+        env:
+          CASEBASE_API_KEY: ci
+          CASEBASE_REDACTION_TERMS: ci
+          DB_PASSWORD: ci
+          TRIAGE_DB_PASSWORD: ci
+          DD_API_KEY: ci
+        run: |
+          docker compose -f infra/docker/compose.yaml --profile apps config -q
+          docker compose -f infra/docker/compose.yaml -f infra/docker/compose.datadog.yaml --profile apps config -q
+          docker compose -f infra/docker/compose.work.yaml config -q
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest

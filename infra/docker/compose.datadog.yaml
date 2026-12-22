@@ -1,0 +1,61 @@
+# Observability on top of the demo environment. Needs DD_API_KEY:
+#   docker compose -f infra/docker/compose.yaml -f infra/docker/compose.datadog.yaml --profile apps up -d --build
+x-datadog: &datadog
+  DD_AGENT_HOST: datadog-agent
+  DD_ENV: ${DD_ENV:-demo}
+  DD_VERSION: ${DD_VERSION:-dev}
+  DD_LOGS_INJECTION: "true"
+  DD_DATA_STREAMS_ENABLED: "true"
+  STATSD_ENABLED: "true"
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+  JAVA_TOOL_OPTIONS: -javaagent:/opt/dd-java-agent.jar -XX:MaxRAMPercentage=75
+
+services:
+  datadog-agent:
+    image: datadog/agent:7
+    environment:
+      DD_API_KEY: ${DD_API_KEY:?set DD_API_KEY}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+      DD_ENV: ${DD_ENV:-demo}
+      DD_HOSTNAME: casebase-demo
+      DD_APM_ENABLED: "true"
+      DD_APM_NON_LOCAL_TRAFFIC: "true"
+      DD_DOGSTATSD_NON_LOCAL_TRAFFIC: "true"
+      DD_LOGS_ENABLED: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./datadog/kafka_consumer.yaml:/etc/datadog-agent/conf.d/kafka_consumer.d/conf.yaml:ro
+      - ./datadog/postgres.yaml:/etc/datadog-agent/conf.d/postgres.d/conf.yaml:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  knowledge-api:
+    environment:
+      <<: *datadog
+      DD_SERVICE: knowledge-api
+    labels:
+      com.datadoghq.ad.logs: '[{"source": "java", "service": "knowledge-api"}]'
+      com.datadoghq.tags.service: knowledge-api
+      com.datadoghq.tags.env: ${DD_ENV:-demo}
+      com.datadoghq.tags.version: ${DD_VERSION:-dev}
+
+  knowledge-worker:
+    environment:
+      <<: *datadog
+      DD_SERVICE: knowledge-worker
+    labels:
+      com.datadoghq.ad.logs: '[{"source": "java", "service": "knowledge-worker"}]'
+      com.datadoghq.tags.service: knowledge-worker
+      com.datadoghq.tags.env: ${DD_ENV:-demo}
+      com.datadoghq.tags.version: ${DD_VERSION:-dev}
+
+  triage-service:
+    environment:
+      <<: *datadog
+      DD_SERVICE: triage-service
+    labels:
+      com.datadoghq.ad.logs: '[{"source": "java", "service": "triage-service"}]'
+      com.datadoghq.tags.service: triage-service
+      com.datadoghq.tags.env: ${DD_ENV:-demo}
+      com.datadoghq.tags.version: ${DD_VERSION:-dev}
