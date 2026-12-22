@@ -19,6 +19,26 @@ services:
       - ${HOME}/.casebase/postgres:/var/lib/postgresql/data
     restart: unless-stopped
 
+  ollama:
+    image: ollama/ollama:0.40.25
+    volumes:
+      - ${HOME}/.casebase/ollama:/root/.ollama
+    healthcheck:
+      test: [ "CMD", "ollama", "list" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ollama-models:
+    image: ollama/ollama:0.40.25
+    environment:
+      OLLAMA_HOST: ollama
+    entrypoint: [ "ollama", "pull", "bge-m3" ]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   knowledge-api:
     build:
       context: ../..
@@ -29,6 +49,7 @@ services:
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:?list the company terms to redact in .env.work}
       DB_HOST: db
       DB_PASSWORD: ${DB_PASSWORD}
+      OLLAMA_URL: http://ollama:11434
     depends_on:
       db:
         condition: service_healthy

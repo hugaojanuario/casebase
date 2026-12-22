@@ -1,0 +1,84 @@
+package dev.casebase.importer.codemap;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Component;
+
+/** Regular expressions instead of a parser per language: names only need to be good enough to be searched. */
+@Component
+public class SymbolExtractor {
+
+    private static final int MAX_SYMBOLS = 60;
+    private static final int MAX_SUMMARY = 300;
+    private static final Set<String> KEYWORDS = Set.of("if", "for", "while", "switch", "catch", "return", "new", "else",
+        "constructor", "function", "super", "synchronized", "try");
+
+    private static final Map<String, String> LANGUAGES = Map.of("java", "java", "ts", "typescript", "php", "php");
+    private static final Pattern SKIPPED = Pattern.compile(
+        "(^|/)(tests?|__tests__|testsuite|testing|demo|node_modules|vendor|dist|build|target)/|\\.(spec|test|d)\\.ts$|"
+            + "(Test|Tests|IT)\\.java$|Test\\.php$|\\.min\\.");
+
+    private static final Pattern TYPES = Pattern.compile(
+        "(?m)^[ \\t]*(?:(?:export|default|public|protected|private|abstract|final|static|sealed|readonly)\\s+)*"
+            + "(?:class|interface|enum|record|trait|@interface)\\s+(\\w+)");
+    private static final Map<String, Pattern> METHODS = Map.of(
+        "java", Pattern.compile("(?m)^[ \\t]+(?:(?:public|protected|private|static|final|abstract|default|synchronized)\\s+)+"
+            + "(?:<[^>]+>\\s+)?[\\w.<>\\[\\], ?]+\\s+(\\w+)\\s*\\("),
+        "typescript", Pattern.compile("(?m)^(?:[ \\t]+(?:(?:public|protected|private|static|async|override|readonly)\\s+)*"
+            + "(\\w+)\\s*\\([^)]*\\)\\s*(?::[^{;=]+)?\\{|(?:export\\s+)?(?:async\\s+)?function\\s+(\\w+))"),
+        "php", Pattern.compile("(?m)^[ \\t]*(?:(?:public|protected|private|static|final|abstract)\\s+)*function\\s+&?(\\w+)"));
+    private static final Pattern DOC = Pattern.compile("(?s)/\\*\\*(.*?)\\*/");
+
+    public boolean accepts(String path) {
+        return LANGUAGES.containsKey(extension(path)) && !SKIPPED.matcher(path).find();
+    }
+
+    public SourceFile extract(String path, String source) {
+        String language = LANGUAGES.get(extension(path));
+        Set<String> symbols = new LinkedHashSet<>();
+        Matcher types = TYPES.matcher(source);
+        int firstType = -1;
+        while (types.find()) {
+            firstType = firstType < 0 ? types.start() : firstType;
+            symbols.add(types.group(1));
+        }
+        Matcher methods = METHODS.get(language).matcher(source);
+        while (methods.find() && symbols.size() < MAX_SYMBOLS) {
+            String name = methods.group(1) != null ? methods.group(1) : methods.group(2);
+            if (!KEYWORDS.contains(name)) {
+                symbols.add(name);
+            }
+        }
+        return new SourceFile(path, language, List.copyOf(symbols), summary(source, firstType));
+    }
+
+    /** The doc comment closest to the first type; license headers come earlier and are ignored. */
+    private static String summary(String source, int firstType) {
+        if (firstType < 0) {
+            return null;
+        }
+        String last = null;
+        Matcher docs = DOC.matcher(source.substring(0, firstType));
+        while (docs.find()) {
+            last = docs.group(1);
+        }
+        if (last == null) {
+            return null;
+        }
+        String text = last.replaceAll("(?m)^\\s*\\*\\s?", "").replaceAll("(?m)^\\s*@.*$", "").replaceAll("<[^>]+>", "")
+            .replaceAll("\\s+", " ").strip();
+        if (text.isEmpty() || text.toLowerCase().contains("license") || text.toLowerCase().contains("copyright")) {
+            return null;
+        }
+        return text.length() > MAX_SUMMARY ? text.substring(0, MAX_SUMMARY) : text;
+    }
+
+    private static String extension(String path) {
+        return path.substring(path.lastIndexOf('.') + 1);
+    }
+}

@@ -114,7 +114,7 @@ class CaseApiTest {
     @Test
     void searchToleratesTsqueryOperators() throws Exception {
         mvc.perform(get("/cases/search").param("q", "a & b | !c :* <-> 'quoted'")).andExpect(status().isOk());
-        mvc.perform(get("/cases/search").param("q", "the of")).andExpect(status().isOk())
+        mvc.perform(get("/cases/search").param("q", "the of").param("mode", "FULL_TEXT")).andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(0));
     }
 }

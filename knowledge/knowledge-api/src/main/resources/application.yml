@@ -29,6 +29,13 @@ spring:
       max-file-size: 2MB
       max-request-size: 3MB
   ai:
+    model:
+      embedding: ${EMBEDDING_PROVIDER:ollama}
+      chat: none
+    ollama:
+      base-url: ${OLLAMA_URL:http://localhost:11434}
+      embedding:
+        model: ${EMBEDDING_MODEL:bge-m3}
     mcp:
       server:
         name: casebase-knowledge
@@ -59,6 +66,8 @@ springdoc:
     path: /swagger-ui.html
 
 casebase:
+  embedding:
+    model: ${EMBEDDING_MODEL:bge-m3}
   security:
     enabled: ${CASEBASE_SECURITY_ENABLED:true}
     api-key: ${CASEBASE_API_KEY:}

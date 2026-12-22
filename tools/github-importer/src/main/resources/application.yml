@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: github-importer
+  main:
+    web-application-type: none
+    banner-mode: off
+  config:
+    import: optional:file:.env[.properties]
+  http:
+    clients:
+      connect-timeout: 10s
+      read-timeout: 5m
+
+importer:
+  github-url: https://api.github.com
+  github-token: ${GITHUB_TOKEN:}
+  knowledge-url: ${KNOWLEDGE_URL:http://localhost:8080}
+  api-key: ${CASEBASE_API_KEY:}
