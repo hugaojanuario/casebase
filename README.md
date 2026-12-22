@@ -18,6 +18,9 @@ Production support means jumping between Java, Angular, PHP, Oracle and SQL Serv
 
 - **Knowledge base:** systems, modules, resolved tickets (cases), table schemas and saved queries.
 - **MCP server:** Claude Code queries the knowledge base on its own: similar cases, module context, table schemas.
+- **Documentation and code:** imports Markdown in any format, and reads the repositories of the team every hour to know which file does what.
+- **Your assistant is the engine:** each developer connects their own Claude Code with a personal key. The server gives the evidence, and no paid model is needed.
+- **Admin panel:** import, repositories, modules, access keys and status in the browser.
 - **AI triage:** for a new ticket, suggests the likely stack, similar past cases, suspect files and the probable root cause.
 - **Evaluation:** measured numbers on how often search and triage get it right.
 
@@ -127,7 +130,8 @@ Except where noted, measured on a MacBook with 8 GB, on battery and shared with 
 - The code map comes from the current version of each repository, so it may already contain files created by the fixes under test.
 - The model that scores the probable cause is small and was not validated against human scores yet. The [procedure](eval/README.md) is ready.
 - The [Datadog](infra/datadog) and [AWS](docs/aws.md) code passes `terraform validate`, but was never applied to a real account.
-- One API key per installation, no users or permissions. It was designed for one person or a small team.
+- Each person has a key, but everyone reads everything: there are no permissions by system or repository.
+- The diagnosis made by a connected Claude Code was not measured yet. The numbers above are of the search and of the small models of the server.
 - Redaction uses patterns and a list of terms. It reduces the risk, but does not replace reviewing what you register.
 
 ## Data privacy
@@ -141,7 +145,7 @@ This repository is public and contains **no company data**.
 
 The reasons behind the main choices are in [docs/adr](docs/adr): [package by domain](docs/adr/0003-package-by-domain.md), [pgvector with own SQL](docs/adr/0004-pgvector-with-own-sql.md), [hybrid search](docs/adr/0005-hybrid-search-with-rrf.md), [outbox with polling](docs/adr/0006-outbox-with-polling.md), [events with only ids](docs/adr/0007-events-carry-only-ids.md), [sync and async triage](docs/adr/0008-sync-and-async-triage.md), [models behind one interface](docs/adr/0009-models-behind-one-interface.md), [Kafka on AWS](docs/adr/0010-kafka-on-aws.md) and [network without NAT](docs/adr/0011-aws-network-without-nat.md).
 
-More, in Portuguese: [architecture and roadmap](docs/ARCHITECTURE.md), [work mode](docs/work-mode.md), [case format](docs/case-format.md), [GitHub webhook](docs/github-webhook.md) and [runbooks](docs/runbooks/README.md).
+More, in Portuguese: [architecture and roadmap](docs/ARCHITECTURE.md), [work mode](docs/work-mode.md), [team mode](docs/team-mode.md), [case format](docs/case-format.md), [GitHub webhook](docs/github-webhook.md) and [runbooks](docs/runbooks/README.md).
 
 ## License
 

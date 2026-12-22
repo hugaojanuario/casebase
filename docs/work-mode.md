@@ -7,11 +7,15 @@ Roda só na sua máquina, com os dados em `~/.casebase` (fora do repositório).
 ## Subir
 
 ```bash
-cp infra/docker/.env.work.example infra/docker/.env.work   # preencha os quatro valores
+cp infra/docker/.env.work.example infra/docker/.env.work   # preencha os valores obrigatórios
 docker compose -f infra/docker/compose.work.yaml --env-file infra/docker/.env.work up -d --build --wait
 ```
 
 `CASEBASE_REDACTION_TERMS` é obrigatório neste modo: liste nome da empresa, clientes e sistemas internos.
+
+O painel fica em http://localhost:8098: importa `.md`, cadastra repositórios, cria chaves e mostra o que falta indexar.
+
+Para dividir o servidor com outras pessoas, veja o [modo time](team-mode.md).
 
 ## Conectar o Claude Code
 
