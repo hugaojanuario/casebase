@@ -16,6 +16,13 @@ spring:
   flyway:
     schemas: knowledge
     default-schema: knowledge
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      acks: all
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
   ai:
     model:
       embedding: ${EMBEDDING_PROVIDER:ollama}
@@ -26,6 +33,8 @@ spring:
         model: ${EMBEDDING_MODEL:bge-m3}
 
 casebase:
+  kafka:
+    partitions: 3
   embedding:
     model: ${EMBEDDING_MODEL:bge-m3}
   redaction:

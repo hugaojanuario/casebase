@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import dev.casebase.events.CaseRegistered;
 import dev.casebase.knowledge.domain.module.SystemModule;
 import dev.casebase.knowledge.domain.module.service.SystemModuleService;
-import dev.casebase.knowledge.domain.supportcase.CaseRegisteredEvent;
 import dev.casebase.knowledge.domain.supportcase.SupportCase;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseQueryDto;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
@@ -15,12 +15,12 @@ import dev.casebase.knowledge.domain.supportcase.enums.CaseSource;
 import dev.casebase.knowledge.domain.supportcase.repository.SupportCaseRepository;
 import dev.casebase.knowledge.infra.exception.BusinessRuleException;
 import dev.casebase.knowledge.infra.exception.NotFoundException;
+import dev.casebase.knowledge.infra.messaging.OutboxRepository;
 import dev.casebase.knowledge.infra.redaction.Redactor;
 import dev.casebase.knowledge.infra.storage.StorageService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -36,17 +36,17 @@ public class SupportCaseService {
     private final Redactor redactor;
     private final StorageService storage;
     private final Validator validator;
-    private final ApplicationEventPublisher events;
+    private final OutboxRepository outbox;
 
     public SupportCaseService(SupportCaseRepository cases, SystemModuleService modules, CaseMarkdownParser parser,
-            Redactor redactor, StorageService storage, Validator validator, ApplicationEventPublisher events) {
+            Redactor redactor, StorageService storage, Validator validator, OutboxRepository outbox) {
         this.cases = cases;
         this.modules = modules;
         this.parser = parser;
         this.redactor = redactor;
         this.storage = storage;
         this.validator = validator;
-        this.events = events;
+        this.outbox = outbox;
     }
 
     @Transactional(readOnly = true)
@@ -90,7 +90,7 @@ public class SupportCaseService {
             c.addQuery(q.dialect(), redactor.redact(q.sql()), redactor.redact(q.description()));
         }
         SupportCase saved = cases.saveAndFlush(c);
-        events.publishEvent(new CaseRegisteredEvent(saved.getId()));
+        outbox.append("case", new CaseRegistered(saved.getId()));
         return saved;
     }
 

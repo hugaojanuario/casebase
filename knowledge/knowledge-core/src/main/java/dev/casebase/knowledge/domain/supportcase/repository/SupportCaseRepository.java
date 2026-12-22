@@ -30,6 +30,9 @@ public interface SupportCaseRepository extends JpaRepository<SupportCase, UUID> 
     @Query("select c from SupportCase c where :moduleId is null or c.module.id = :moduleId")
     Page<SupportCase> list(UUID moduleId, Pageable pageable);
 
+    @Query("select c.id from SupportCase c order by c.createdAt")
+    List<UUID> findAllIds();
+
     /** Skips a case edited while it was being indexed: the newer version has its own indexing on the way. */
     @Modifying
     @Query("""
