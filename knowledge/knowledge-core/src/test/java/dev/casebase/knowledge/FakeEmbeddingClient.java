@@ -14,6 +14,10 @@ public class FakeEmbeddingClient implements EmbeddingClient {
         this.down = down;
     }
 
+    public boolean isDown() {
+        return down;
+    }
+
     @Override
     public boolean enabled() {
         return true;

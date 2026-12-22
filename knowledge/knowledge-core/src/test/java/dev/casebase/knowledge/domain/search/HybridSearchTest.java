@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import dev.casebase.knowledge.FakeEmbeddingClient;
 import dev.casebase.knowledge.CoreIntegrationTest;
+import dev.casebase.knowledge.domain.chunk.service.IndexingService;
 import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
 import dev.casebase.knowledge.domain.search.enums.SearchMode;
 import dev.casebase.knowledge.domain.search.service.CaseSearchService;
@@ -30,6 +31,8 @@ class HybridSearchTest {
     @Autowired
     SupportCaseService cases;
     @Autowired
+    IndexingService indexing;
+    @Autowired
     FakeEmbeddingClient embeddings;
     @Autowired
     JdbcClient jdbc;
@@ -40,8 +43,12 @@ class HybridSearchTest {
     }
 
     SupportCase register(String ref, String title, String symptom, Stack stack) {
-        return cases.register(new CaseRequestDto(ref, null, null, List.of(stack), List.of(), null, title, symptom, null,
+        SupportCase c = cases.register(new CaseRequestDto(ref, null, null, List.of(stack), List.of(), null, title, symptom, null,
             "fixed", List.of(), List.of(), null), CaseSource.MANUAL);
+        if (!embeddings.isDown()) {
+            indexing.indexCase(c.getId());
+        }
+        return c;
     }
 
     static String ref() {
