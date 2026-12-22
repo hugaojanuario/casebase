@@ -1,0 +1,39 @@
+# Work environment: data lives in ~/.casebase, outside the repository, and nothing leaves the machine.
+#   cp infra/docker/.env.work.example infra/docker/.env.work
+#   docker compose -f infra/docker/compose.work.yaml --env-file infra/docker/.env.work up -d --build --wait
+name: casebase-work
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: casebase
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.work}
+      POSTGRES_DB: casebase
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U casebase -d casebase" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - ${HOME}/.casebase/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  knowledge-api:
+    build:
+      context: ../..
+      args:
+        MODULE: knowledge/knowledge-api
+    environment:
+      CASEBASE_API_KEY: ${CASEBASE_API_KEY:?set CASEBASE_API_KEY in .env.work}
+      CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:?list the company terms to redact in .env.work}
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - ${HOME}/.casebase/storage:/data
+    restart: unless-stopped
