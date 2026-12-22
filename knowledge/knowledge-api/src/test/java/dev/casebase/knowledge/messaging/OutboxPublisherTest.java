@@ -108,10 +108,11 @@ class OutboxPublisherTest {
     }
 
     @Test
-    void reindexAsksForEveryCase() throws Exception {
+    void reindexAsksForEverything() throws Exception {
         register();
         jdbc.sql("delete from outbox").update();
         int total = jdbc.sql("select count(*) from cases").query(Integer.class).single()
+            + jdbc.sql("select count(*) from documents").query(Integer.class).single()
             + jdbc.sql("select count(distinct repo) from code_files").query(Integer.class).single();
         mvc.perform(post("/admin/reindex")).andExpect(status().isAccepted()).andExpect(jsonPath("$.events").value(total));
         assertThat(pending()).isEqualTo(total);
