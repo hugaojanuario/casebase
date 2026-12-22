@@ -53,7 +53,10 @@ public class SystemModuleService {
     @Transactional
     public SystemModule findOrCreate(String system, String name) {
         String clean = redactor.redact(name).strip();
-        return modules.findByNames(redactor.redact(system).strip(), clean)
-            .orElseGet(() -> modules.save(new SystemModule(systems.findOrCreate(system), clean)));
+        String cleanSystem = redactor.redact(system).strip();
+        return modules.findByNames(cleanSystem, clean).orElseGet(() -> {
+            modules.insertIfMissing(systems.findOrCreate(system).getId(), clean);
+            return modules.findByNames(cleanSystem, clean).orElseThrow();
+        });
     }
 }

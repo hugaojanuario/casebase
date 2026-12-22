@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: eval-runner
+  main:
+    web-application-type: none
+    banner-mode: off
+  config:
+    import: optional:file:.env[.properties]
+  http:
+    clients:
+      connect-timeout: 10s
+      read-timeout: 5m
+
+eval:
+  knowledge-url: ${KNOWLEDGE_URL:http://localhost:8080}
+  triage-url: ${TRIAGE_URL:http://localhost:8082}
+  api-key: ${CASEBASE_API_KEY:}

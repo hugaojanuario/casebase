@@ -1,0 +1,40 @@
+{"question": "leitor de tela fala inglês no console da conta mesmo com a página em outro idioma", "expected": ["keycloak/keycloak#55671"]}
+{"question": "exportei o realm para JSON e as organizações não vieram no arquivo", "expected": ["keycloak/keycloak#39334"]}
+{"question": "drop support for the legacy session cookie layout realm/user/session", "expected": ["keycloak/keycloak#34772"]}
+{"question": "atributo binário objectGUID do Active Directory chega ilegível, o decoder de UUID do mapper LDAP é ignorado", "expected": ["keycloak/keycloak#53608"]}
+{"question": "should we drop forwarding of kerberos tickets (gss delegation)?", "expected": ["keycloak/keycloak#52952"]}
+{"question": "user linked to one social provider can read the saved token of another provider", "expected": ["keycloak/keycloak#53059"]}
+{"question": "warnings de índice faltando no startup quando o nome do schema do postgres está em maiúsculas", "expected": ["keycloak/keycloak#54836"]}
+{"question": "getTimestamp setTimestamp AuthenticatedClientSessionModel deprecated", "expected": ["keycloak/keycloak#56221"]}
+{"question": "preencher valores nulos da coluna REMEMBER_ME nas sessões offline via liquibase", "expected": ["keycloak/keycloak#55986"]}
+{"question": "checagem de membro da organização usa o valor enviado no formulário de login", "expected": ["keycloak/keycloak#54067"]}
+{"question": "tela de edição de escopo de autorização não tem botão para voltar sem salvar", "expected": ["keycloak/keycloak#54169"]}
+{"question": "apagar um usuário remove passos agendados de workflow de outro realm", "expected": ["keycloak/keycloak#55470"]}
+{"question": "admin limitado consegue mover grupo de uma organização para dentro de um grupo comum", "expected": ["keycloak/keycloak#54916"]}
+{"question": "erro real some e só aparece NullPointerException quando o lock do banco falha na subida", "expected": ["keycloak/keycloak#53898"]}
+{"question": "session statistics reveal clients the administrator is not allowed to see", "expected": ["keycloak/keycloak#50917"]}
+{"question": "read-only admin role can obtain the client secret by downloading the adapter configuration", "expected": ["keycloak/keycloak#53751"]}
+{"question": "com o select aberto preciso clicar duas vezes para acionar outro botão da página", "expected": ["NG-ZORRO/ng-zorro-antd#2508"]}
+{"question": "slider quebra com renderização no servidor: hasAttribute is not a function", "expected": ["NG-ZORRO/ng-zorro-antd#8406"]}
+{"question": "tabela com cabeçalho agrupado e colunas dinâmicas: a linha de \"sem dados\" não ocupa a largura toda", "expected": ["NG-ZORRO/ng-zorro-antd#5410"]}
+{"question": "seletor de cor fica com layout quebrado quando desabilito a transparência", "expected": ["NG-ZORRO/ng-zorro-antd#9791"]}
+{"question": "gerar QR code em svg em vez de canvas", "expected": ["NG-ZORRO/ng-zorro-antd#9533"]}
+{"question": "botão próxima página continua habilitado quando não há nenhum registro", "expected": ["NG-ZORRO/ng-zorro-antd#3648"]}
+{"question": "long text of the chosen item goes outside the dropdown field", "expected": ["NG-ZORRO/ng-zorro-antd#9310"]}
+{"question": "submenu não fecha depois que desligamos as animações da aplicação", "expected": ["NG-ZORRO/ng-zorro-antd#9659"]}
+{"question": "barra de rolagem aparece no cabeçalho da tabela no Firefox", "expected": ["NG-ZORRO/ng-zorro-antd#4142"]}
+{"question": "trocar o mês no calendário envia o formulário sem querer", "expected": ["NG-ZORRO/ng-zorro-antd#7012"]}
+{"question": "input não fica desabilitado usando signal forms", "expected": ["NG-ZORRO/ng-zorro-antd#9887"]}
+{"question": "provideAnimationsAsync deprecated warning after adding the library", "expected": ["NG-ZORRO/ng-zorro-antd#9410"]}
+{"question": "ngcc error: two or more entry-points overlap", "expected": ["NG-ZORRO/ng-zorro-antd#5045"]}
+{"question": "dropdown list jumps and keeps scrolling by itself when the mouse is over an option", "expected": ["NG-ZORRO/ng-zorro-antd#5116"]}
+{"question": "venda suspensa finalizada duas vezes quando dois caixas abrem ao mesmo tempo", "expected": ["opensourcepos/opensourcepos#4788"]}
+{"question": "icons and css missing after a fresh clone and npm run build", "expected": ["opensourcepos/opensourcepos#4670"]}
+{"question": "desconto em valor fixo do cliente sendo aplicado como porcentagem no carrinho", "expected": ["opensourcepos/opensourcepos#4778"]}
+{"question": "Creation of dynamic property is deprecated Item_quantity", "expected": ["opensourcepos/opensourcepos#4074"]}
+{"question": "não consigo alterar a alíquota de imposto", "expected": ["opensourcepos/opensourcepos#4477"]}
+{"question": "PDF da ordem de serviço sai sem estilo porque o CSS é carregado por URL remota bloqueada", "expected": ["opensourcepos/opensourcepos#4832"]}
+{"question": "show the time and not only the date in the reports", "expected": ["opensourcepos/opensourcepos#2303"]}
+{"question": "reports page crashes when default settings lack invoice_enable", "expected": ["opensourcepos/opensourcepos#4665"]}
+{"question": "request smuggling vulnerability in undertow header parsing", "expected": ["keycloak/keycloak#54861"]}
+{"question": "test cleanup hides the original failure of managed resources", "expected": ["keycloak/keycloak#53649"]}
