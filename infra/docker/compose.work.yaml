@@ -173,3 +173,14 @@ services:
     ports:
       - "127.0.0.1:8092:8082"
     restart: unless-stopped
+
+  ui:
+    build: ../../ui
+    depends_on:
+      knowledge-api:
+        condition: service_healthy
+      triage-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8098:8080"
+    restart: unless-stopped
