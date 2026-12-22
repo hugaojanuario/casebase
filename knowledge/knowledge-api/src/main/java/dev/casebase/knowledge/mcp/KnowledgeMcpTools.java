@@ -1,0 +1,126 @@
+package dev.casebase.knowledge.mcp;
+
+import java.util.List;
+import java.util.UUID;
+
+import dev.casebase.knowledge.domain.module.dtos.ModuleContextDto;
+import dev.casebase.knowledge.domain.module.service.ModuleContextService;
+import dev.casebase.knowledge.domain.savedquery.dtos.SavedQueryResponseDto;
+import dev.casebase.knowledge.domain.savedquery.service.SavedQueryService;
+import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
+import dev.casebase.knowledge.domain.search.service.CaseSearchService;
+import dev.casebase.knowledge.domain.supportcase.dtos.CaseResponseDto;
+import dev.casebase.knowledge.domain.supportcase.dtos.CaseSummaryDto;
+import dev.casebase.knowledge.domain.supportcase.enums.Stack;
+import dev.casebase.knowledge.domain.supportcase.service.SupportCaseService;
+import dev.casebase.knowledge.domain.tableschema.dtos.TableSchemaResponseDto;
+import dev.casebase.knowledge.domain.tableschema.enums.DatabaseKind;
+import dev.casebase.knowledge.domain.tableschema.service.TableSchemaService;
+import dev.casebase.knowledge.infra.exception.BusinessRuleException;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.stereotype.Component;
+
+/** Tool descriptions are the prompt the assistant reads to decide when to call each one. */
+@Component
+public class KnowledgeMcpTools {
+
+    private static final int DEFAULT_LIMIT = 5;
+    private static final int MAX_LIMIT = 20;
+
+    private final CaseSearchService search;
+    private final SupportCaseService cases;
+    private final ModuleContextService modules;
+    private final TableSchemaService schemas;
+    private final SavedQueryService queries;
+
+    public KnowledgeMcpTools(CaseSearchService search, SupportCaseService cases, ModuleContextService modules,
+            TableSchemaService schemas, SavedQueryService queries) {
+        this.search = search;
+        this.cases = cases;
+        this.modules = modules;
+        this.schemas = schemas;
+        this.queries = queries;
+    }
+
+    @McpTool(name = "search_similar_cases", description = """
+        Search support tickets that were already solved. Call this FIRST for any bug, error message or support \
+        ticket, before reading code. Returns the most similar cases with a score, a summary and the files changed. \
+        Then call get_case with the id of the promising ones.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public List<CaseSearchResultDto> searchSimilarCases(
+            @McpToolParam(description = "The symptom in natural language, with the exact error message, class or table "
+                + "names when known. Portuguese or English.") String query,
+            @McpToolParam(description = "Only cases of this stack: java, angular, php, oracle, sqlserver or postgres. "
+                + "Leave out when unsure.", required = false) String stack,
+            @McpToolParam(description = "Maximum results, 1 to 20. Default 5.", required = false) Integer limit) {
+        return search.search(required(query, "query"), Stack.from(stack), limit(limit));
+    }
+
+    @McpTool(name = "get_case", description = """
+        Read one solved case in full: symptom, root cause, solution, changed files, SQL queries and lessons. \
+        Use the id returned by search_similar_cases or get_module_context.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public CaseResponseDto getCase(@McpToolParam(description = "Case id (UUID)") String id) {
+        try {
+            return new CaseResponseDto(cases.get(UUID.fromString(required(id, "id").strip())));
+        } catch (IllegalArgumentException e) {
+            throw new BusinessRuleException("id must be a UUID returned by search_similar_cases.");
+        }
+    }
+
+    @McpTool(name = "get_module_context", description = """
+        Explain a module of a system: what it does, its stack, source paths, recent cases and the queries that \
+        solved them. Call this when the ticket names a system or module you do not know yet.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public ModuleContextDto getModuleContext(
+            @McpToolParam(description = "System name, for example billing") String system,
+            @McpToolParam(description = "Module name, for example invoice-export") String module) {
+        return modules.context(required(system, "system"), required(module, "module"));
+    }
+
+    @McpTool(name = "get_table_schema", description = """
+        Get the columns, types and descriptions of a database table. Call this before writing or reviewing SQL, \
+        instead of guessing column names.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public List<TableSchemaResponseDto> getTableSchema(
+            @McpToolParam(description = "Database kind (ORACLE, SQLSERVER, POSTGRES) or schema owner, for example HR")
+            String database, @McpToolParam(description = "Table name, without the owner") String table) {
+        return schemas.find(required(database, "database"), required(table, "table")).stream()
+            .map(TableSchemaResponseDto::new).toList();
+    }
+
+    @McpTool(name = "search_saved_queries", description = """
+        Search SQL queries saved for investigation and data fixes. Call this before writing a diagnostic query \
+        from scratch. Results are text to review: this tool never runs them.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public List<SavedQueryResponseDto> searchSavedQueries(
+            @McpToolParam(description = "What the query should do, in natural language") String query,
+            @McpToolParam(description = "ORACLE, SQLSERVER or POSTGRES", required = false) DatabaseKind dialect) {
+        return queries.search(required(query, "query"), dialect, DEFAULT_LIMIT).stream()
+            .map(SavedQueryResponseDto::new).toList();
+    }
+
+    @McpTool(name = "register_case", description = """
+        Save a solved ticket so it can be found next time. Call this only when the ticket is finished and the user \
+        agrees. Sensitive data is redacted before saving. Sending the same id again updates the case. The Markdown \
+        needs a YAML front matter (id, system, module, stack, tags, resolved_at), one '# Title' and the sections \
+        '## Symptom', '## Root cause', '## Solution', '## Changed files', '## Queries' and '## Lessons', in English \
+        or Portuguese. Title, Symptom and Solution are required.""",
+        annotations = @McpAnnotations(destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public CaseSummaryDto registerCase(@McpToolParam(description = "The whole case in Markdown") String markdown) {
+        return new CaseSummaryDto(cases.importMarkdown(markdown));
+    }
+
+    private static int limit(Integer limit) {
+        return limit == null ? DEFAULT_LIMIT : Math.clamp(limit, 1, MAX_LIMIT);
+    }
+
+    private static String required(String value, String name) {
+        if (value == null || value.isBlank()) {
+            throw new BusinessRuleException(name + " is required.");
+        }
+        return value;
+    }
+}
