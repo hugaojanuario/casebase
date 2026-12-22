@@ -11,10 +11,14 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class CodeSearchRepository {
 
+    /**
+     * Whole tickets are searched here, so the query has hundreds of words. Without "materialized" PostgreSQL parses
+     * them again for each file, and ts_rank_cd is over ten times slower than ts_rank with that many words.
+     */
     private static final String SEARCH = """
-        with q as (select any_term_query(:query) as tsq),
+        with q as materialized (select any_term_query(:query) as tsq),
         text_hits as (
-            select c.source_id as id, row_number() over (order by ts_rank_cd(c.tsv, q.tsq, 1) desc, c.source_id) as position
+            select c.source_id as id, row_number() over (order by ts_rank(c.tsv, q.tsq, 1) desc, c.source_id) as position
             from chunks c, q
             where :useText and c.source_type = 'CODE_FILE' and c.tsv @@ q.tsq
               and (cast(:repo as text) is null or c.metadata ->> 'repo' = :repo)
