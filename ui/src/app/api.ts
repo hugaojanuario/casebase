@@ -86,6 +86,21 @@ export interface DocumentSummary {
   updatedAt: string;
 }
 
+export interface Github {
+  connected: boolean;
+  slug: string | null;
+  owner: string | null;
+  installUrl: string | null;
+}
+
+export interface GithubRepository {
+  name: string;
+  url: string;
+  hidden: boolean;
+  archived: boolean;
+  registered: boolean;
+}
+
 export interface Module {
   id: string;
   system: string;
@@ -166,6 +181,22 @@ export class Api {
 
   addRepository(url: string, branch: string): Observable<Repository> {
     return this.http.post<Repository>(`${KNOWLEDGE}/repositories`, { url, branch });
+  }
+
+  github(): Observable<Github> {
+    return this.http.get<Github>(`${KNOWLEDGE}/github`);
+  }
+
+  connectGithub(code: string): Observable<Github> {
+    return this.http.post<Github>(`${KNOWLEDGE}/github`, { code });
+  }
+
+  disconnectGithub(): Observable<void> {
+    return this.http.delete<void>(`${KNOWLEDGE}/github`);
+  }
+
+  githubRepositories(): Observable<GithubRepository[]> {
+    return this.http.get<GithubRepository[]>(`${KNOWLEDGE}/github/repositories`);
   }
 
   syncRepository(id: string): Observable<Repository> {

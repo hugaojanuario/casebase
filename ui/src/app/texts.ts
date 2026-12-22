@@ -89,10 +89,35 @@ const pt = {
   'Host not allowed: {0}. Allowed: {1}. The server sets them in GIT_ALLOWED_HOSTS.': 'Servidor não permitido: {0}. Permitidos: {1}. O servidor define a lista em GIT_ALLOWED_HOSTS.',
   'Use the HTTPS address of the repository, like https://github.com/owner/name, without user or password.':
     'Use o endereço HTTPS do repositório, como https://github.com/owner/name, sem usuário nem senha.',
-  'Repository not found or access denied. For a private one, check GIT_HOST, GIT_USERNAME and GIT_TOKEN on the server.':
-    'Repositório não encontrado ou sem acesso. Se for privado, confira GIT_HOST, GIT_USERNAME e GIT_TOKEN no servidor.',
+  'Repository not found or access denied. For a private one, connect GitHub or check GIT_HOST, GIT_USERNAME and GIT_TOKEN on the server.':
+    'Repositório não encontrado ou sem acesso. Se for privado, conecte o GitHub ou confira GIT_HOST, GIT_USERNAME e GIT_TOKEN no servidor.',
   'The photo must have at most 512 KB.': 'A foto deve ter no máximo 512 KB.',
   'The photo must be a JPEG, PNG or WebP image.': 'A foto deve ser uma imagem JPEG, PNG ou WebP.',
+  // GitHub
+  'Connect GitHub': 'Conectar GitHub',
+  'To read private repositories, also of organizations. The access is read-only, and you choose the repositories on GitHub.': 'Para ler repositórios privados, inclusive de organizações. O acesso é só de leitura, e você escolhe os repositórios no GitHub.',
+  'Organization that will own the app (optional)': 'Organização dona do app (opcional)',
+  'Only if you are an owner of it. Leave it empty in the other cases: you choose the organization in the next step.': 'Só se você for dono dela. Nos outros casos deixe vazio: você escolhe a organização no passo seguinte.',
+  'GitHub connected': 'GitHub conectado',
+  'App {0} of {1}': 'App {0}, de {1}',
+  'Choose on GitHub': 'Escolher no GitHub',
+  'Show repositories': 'Ver repositórios',
+  'Disconnect': 'Desconectar',
+  'Filter by name': 'Filtrar pelo nome',
+  'Private': 'Privado',
+  'Public': 'Público',
+  'Archived': 'Arquivado',
+  'Add': 'Adicionar',
+  'Added': 'Adicionado',
+  'No repository yet. Install the app in your account or organization, and choose what it can read.': 'Nenhum repositório ainda. Instale o app na sua conta ou organização e escolha o que ele pode ler.',
+  'The request went to the owners of the organization. The repositories appear here after they approve it.': 'O pedido foi para os donos da organização. Os repositórios aparecem aqui depois que eles aprovarem.',
+  'The answer of GitHub does not match this browser. Connect again.': 'A resposta do GitHub não corresponde a este navegador. Conecte de novo.',
+  'GitHub did not accept the code. Connect again.': 'O GitHub não aceitou o código. Conecte de novo.',
+  'GitHub is not connected.': 'O GitHub não está conectado.',
+  'The app no longer exists on GitHub. Disconnect it and connect again.': 'O app não existe mais no GitHub. Desconecte e conecte de novo.',
+  'The key of the server changed. Disconnect GitHub and connect again.': 'A chave do servidor mudou. Desconecte o GitHub e conecte de novo.',
+  'GitHub did not answer. Try again.': 'O GitHub não respondeu. Tente de novo.',
+  'Loading…': 'Carregando…',
 };
 
 export type Text = keyof typeof pt;
@@ -176,10 +201,35 @@ const es: Record<Text, string> = {
   'Host not allowed: {0}. Allowed: {1}. The server sets them in GIT_ALLOWED_HOSTS.': 'Servidor no permitido: {0}. Permitidos: {1}. El servidor los define en GIT_ALLOWED_HOSTS.',
   'Use the HTTPS address of the repository, like https://github.com/owner/name, without user or password.':
     'Usa la dirección HTTPS del repositorio, como https://github.com/owner/name, sin usuario ni contraseña.',
-  'Repository not found or access denied. For a private one, check GIT_HOST, GIT_USERNAME and GIT_TOKEN on the server.':
-    'Repositorio no encontrado o sin acceso. Si es privado, revisa GIT_HOST, GIT_USERNAME y GIT_TOKEN en el servidor.',
+  'Repository not found or access denied. For a private one, connect GitHub or check GIT_HOST, GIT_USERNAME and GIT_TOKEN on the server.':
+    'Repositorio no encontrado o sin acceso. Si es privado, conecta GitHub o revisa GIT_HOST, GIT_USERNAME y GIT_TOKEN en el servidor.',
   'The photo must have at most 512 KB.': 'La foto debe tener como máximo 512 KB.',
   'The photo must be a JPEG, PNG or WebP image.': 'La foto debe ser una imagen JPEG, PNG o WebP.',
+  // GitHub
+  'Connect GitHub': 'Conectar GitHub',
+  'To read private repositories, also of organizations. The access is read-only, and you choose the repositories on GitHub.': 'Para leer repositorios privados, también de organizaciones. El acceso es solo de lectura, y eliges los repositorios en GitHub.',
+  'Organization that will own the app (optional)': 'Organización dueña de la app (opcional)',
+  'Only if you are an owner of it. Leave it empty in the other cases: you choose the organization in the next step.': 'Solo si eres su dueño. En los demás casos déjalo vacío: eliges la organización en el paso siguiente.',
+  'GitHub connected': 'GitHub conectado',
+  'App {0} of {1}': 'App {0}, de {1}',
+  'Choose on GitHub': 'Elegir en GitHub',
+  'Show repositories': 'Ver repositorios',
+  'Disconnect': 'Desconectar',
+  'Filter by name': 'Filtrar por nombre',
+  'Private': 'Privado',
+  'Public': 'Público',
+  'Archived': 'Archivado',
+  'Add': 'Añadir',
+  'Added': 'Añadido',
+  'No repository yet. Install the app in your account or organization, and choose what it can read.': 'Ningún repositorio todavía. Instala la app en tu cuenta u organización y elige qué puede leer.',
+  'The request went to the owners of the organization. The repositories appear here after they approve it.': 'La solicitud fue a los dueños de la organización. Los repositorios aparecen aquí cuando la aprueben.',
+  'The answer of GitHub does not match this browser. Connect again.': 'La respuesta de GitHub no corresponde a este navegador. Conecta de nuevo.',
+  'GitHub did not accept the code. Connect again.': 'GitHub no aceptó el código. Conecta de nuevo.',
+  'GitHub is not connected.': 'GitHub no está conectado.',
+  'The app no longer exists on GitHub. Disconnect it and connect again.': 'La app ya no existe en GitHub. Desconéctala y conecta de nuevo.',
+  'The key of the server changed. Disconnect GitHub and connect again.': 'La clave del servidor cambió. Desconecta GitHub y conecta de nuevo.',
+  'GitHub did not answer. Try again.': 'GitHub no respondió. Inténtalo de nuevo.',
+  'Loading…': 'Cargando…',
 };
 
 export const TEXTS = { pt, es };
