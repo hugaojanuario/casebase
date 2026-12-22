@@ -90,16 +90,25 @@ A primeira versão híbrida comparava todas as palavras e era *pior* que só vet
 
 O `EXPLAIN ANALYZE` mostrou o PostgreSQL interpretando o chamado de novo para cada um dos 11.336 arquivos. Um `materialized` e uma função de ranking mais barata deixaram a triagem quatro vezes mais rápida.
 
-@@TRIAGE@@
 **Indexação**: na versão síncrona, quem chamava esperava os vetores, a 1,3 caso por segundo. Com Kafka, a API aceitou os 1.878 casos em 14 s, e o worker terminou em 16 minutos de tempo ativo, sem nada na DLQ.
 
-@@LOAD@@
+**Carga**, 5 usuários simultâneos num runner do GitHub Actions sem GPU, 300 casos ([detalhes](load-tests/README.md)):
+
+| | p50 | p95 | p99 | requisições/s |
+|---|---|---|---|---|
+| Busca híbrida, sem cache | 305 ms | 376 ms | 429 ms | 15,7 |
+| Busca híbrida, com cache | 91 ms | 138 ms | 304 ms | 50,3 |
+| Tool MCP de busca, com cache | 88 ms | 133 ms | 153 ms | 53,9 |
+
+As 40 perguntas se repetem, então as linhas com cache são o melhor caso. A meta de 99% abaixo de 300 ms ainda não é cumprida: faltam 4 ms com cache.
+
 Salvo indicação, medido num MacBook de 8 GB, na bateria e dividido com outros trabalhos. Leia os tempos como ordem de grandeza.
 
 ## Limitações conhecidas
 
 - As perguntas da busca foram escritas por um assistente de IA no papel de analista de suporte, não tiradas de chamados reais.
 - O mapa de código vem da versão atual de cada repositório, então pode já conter arquivos criados pelas correções em teste.
+- A triagem com modelo de linguagem funciona, mas a qualidade ainda não foi medida no dataset inteiro.
 - O modelo que dá nota à causa provável ainda não foi validado contra notas humanas. O [passo a passo](eval/README.md) está pronto.
 - O código do [Datadog](infra/datadog) e da [AWS](docs/aws.md) passa no `terraform validate`, mas nunca foi aplicado numa conta real.
 - Uma chave de API por instalação, sem usuários nem permissões. Foi pensado para uma pessoa ou um time pequeno.

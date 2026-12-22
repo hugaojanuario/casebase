@@ -96,16 +96,25 @@ The first hybrid version matched every word and was *worse* than vectors alone (
 
 `EXPLAIN ANALYZE` showed PostgreSQL parsing the ticket again for each of the 11,336 files. One `materialized` and a cheaper ranking function made triage four times faster.
 
-@@TRIAGE@@
 **Indexing**: with synchronous indexing the caller waited for the vectors, 1.3 cases per second. Through Kafka the API accepted the 1,878 cases in 14 s, and the worker finished them in 16 minutes of active time, with nothing in the dead letter topics.
 
-@@LOAD@@
+**Load**, 5 simultaneous users on a GitHub Actions runner without GPU, 300 cases ([details](load-tests/README.md)):
+
+| | p50 | p95 | p99 | requests/s |
+|---|---|---|---|---|
+| Hybrid search, no cache | 305 ms | 376 ms | 429 ms | 15.7 |
+| Hybrid search, with cache | 91 ms | 138 ms | 304 ms | 50.3 |
+| MCP search tool, with cache | 88 ms | 133 ms | 153 ms | 53.9 |
+
+The 40 questions repeat, so the cached rows are the best case. The goal of 99% below 300 ms is still missed, by 4 ms with cache.
+
 Except where noted, measured on a MacBook with 8 GB, on battery and shared with other work. Read the times as orders of magnitude.
 
 ## Known limitations
 
 - The search questions were written by an AI assistant playing a support analyst, not taken from real tickets.
 - The code map comes from the current version of each repository, so it may already contain files created by the fixes under test.
+- Triage with a language model works, but its quality was not measured over the whole dataset yet.
 - The model that scores the probable cause was not validated against human scores yet. The [procedure](eval/README.md) is ready.
 - The [Datadog](infra/datadog) and [AWS](docs/aws.md) code passes `terraform validate`, but was never applied to a real account.
 - One API key per installation, no users or permissions. It was designed for one person or a small team.
