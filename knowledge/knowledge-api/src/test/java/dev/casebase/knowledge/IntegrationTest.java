@@ -12,9 +12,10 @@ import org.springframework.test.context.TestPropertySource;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-@TestPropertySource(properties = {"casebase.storage.path=target/test-storage", "casebase.redaction.terms=Acme"})
+@TestPropertySource(properties = {"casebase.storage.path=target/test-storage", "casebase.redaction.terms=Acme",
+    "casebase.security.api-key=" + TestcontainersConfiguration.API_KEY})
 public @interface IntegrationTest {
 }

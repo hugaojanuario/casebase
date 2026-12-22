@@ -1,0 +1,3 @@
+### List modules
+GET {{baseUrl}}/modules
+X-API-Key: {{apiKey}}

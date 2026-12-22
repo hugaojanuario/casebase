@@ -1,0 +1,3 @@
+### Search saved queries
+GET {{baseUrl}}/saved-queries/search?q=locked
+X-API-Key: {{apiKey}}

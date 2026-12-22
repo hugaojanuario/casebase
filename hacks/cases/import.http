@@ -1,0 +1,22 @@
+### Import a case from Markdown
+POST {{baseUrl}}/cases/import
+X-API-Key: {{apiKey}}
+Content-Type: text/markdown
+
+---
+id: CASE-2026-0001
+system: billing
+module: invoice-export
+stack: [java, oracle]
+tags: [nullpointer, batch]
+resolved_at: 2026-12-10
+---
+# Invoice export fails when the customer has no address
+## Symptom
+The nightly job stops with NullPointerException.
+## Root cause
+The exporter reads the address without checking it.
+## Solution
+Skip the address block when it is missing.
+## Changed files
+- src/main/java/com/example/InvoiceExporter.java

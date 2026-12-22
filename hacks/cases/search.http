@@ -1,0 +1,3 @@
+### Search similar cases
+GET {{baseUrl}}/cases/search?q=invoice+nullpointer&stack=java&limit=5
+X-API-Key: {{apiKey}}

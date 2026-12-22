@@ -1,3 +1,6 @@
+# Demo environment.
+#   docker compose -f infra/docker/compose.yaml up -d --wait                  -> only the infrastructure
+#   docker compose -f infra/docker/compose.yaml --profile apps up -d --build  -> everything
 services:
   db:
     image: pgvector/pgvector:pg17 # PostgreSQL with pgvector support
@@ -13,10 +16,30 @@ services:
       retries: 5
       start_period: 10s
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+
+  knowledge-api:
+    profiles: [apps]
+    build:
+      context: ../..
+      args:
+        MODULE: knowledge/knowledge-api
+    environment:
+      CASEBASE_API_KEY: ${CASEBASE_API_KEY:-change-me}
+      CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:-}
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - storage:/data
 
 volumes:
   pgdata:
     name: casebase-pgdata
+  storage:
+    name: casebase-storage

@@ -1,0 +1,3 @@
+### Health
+GET {{baseUrl}}/actuator/health
+X-API-Key: {{apiKey}}
