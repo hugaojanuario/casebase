@@ -1,9 +1,9 @@
 #!/bin/bash
 # Checks a running demo: registers a public example case, waits for the index, searches it and triages a ticket.
 set -euo pipefail
-KNOWLEDGE_URL=${KNOWLEDGE_URL:-http://localhost:8080}
-TRIAGE_URL=${TRIAGE_URL:-http://localhost:8082}
-UI_URL=${UI_URL:-http://localhost:8088}
+KNOWLEDGE_URL=${KNOWLEDGE_URL:-http://127.0.0.1:8080}
+TRIAGE_URL=${TRIAGE_URL:-http://127.0.0.1:8082}
+UI_URL=${UI_URL:-http://127.0.0.1:8088}
 call() { curl -sS --fail-with-body -H "X-API-Key: ${CASEBASE_API_KEY:-change-me}" "$@"; }
 
 for url in "$KNOWLEDGE_URL" "$TRIAGE_URL"; do
@@ -75,6 +75,10 @@ mcp triage '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_
 echo "MCP answers through the UI"
 
 curl -sSf "$UI_URL/evaluation" | grep -q app-root
+# The content security policy blocks inline scripts, so the styles cannot depend on one.
+page=$(curl -sSf "$UI_URL/")
+grep -q 'rel="stylesheet"' <<< "$page"
+if grep -Eq 'media="print"|<script>' <<< "$page"; then echo "the page needs an inline script"; exit 1; fi
 call -G "$UI_URL/api/knowledge/cases/search" --data-urlencode "q=invoice" | jq -e 'length > 0' > /dev/null
 call "$UI_URL/api/triage/triages" | jq -e '.content | length > 0' > /dev/null
 echo "UI answers and reaches both services"
