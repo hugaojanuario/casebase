@@ -282,3 +282,11 @@ label.button input { position: absolute; width: 1px; height: 1px; min-height: 0;
   .brand span, .create span { display: none; }
   .global-search { flex: 1; min-width: 0; }
 }
+
+/* GitHub */
+.github { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.github .grow { flex: 1 1 16rem; min-width: 0; }
+.picker { max-height: 24rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.picker li { display: flex; gap: .75rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--border); }
+.picker li:first-child { border-top: 0; }
+.picker .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }

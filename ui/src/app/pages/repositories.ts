@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 
 import { Api, Repository, message } from '../api';
 import { ConfirmButton } from '../confirm-button';
+import { Github } from '../github';
 import { Icon } from '../icon';
 import { I18n } from '../i18n';
 
@@ -10,12 +11,13 @@ const REFRESH = 4000;
 
 @Component({
   selector: 'app-repositories',
-  imports: [ConfirmButton, DatePipe, Icon],
+  imports: [ConfirmButton, Github, DatePipe, Icon],
   template: `
     <div class="page">
       <div class="page-header">
         <div><h1>{{ t('Repositories') }}</h1><p>{{ t('The server reads the last commit of each one, maps the code and saves its Markdown files. It looks for news every hour.') }}</p></div>
       </div>
+      <app-github (added)="load()" />
       <form class="toolbar" (submit)="$event.preventDefault(); add(url, branch)">
         <label class="field grow"><span>{{ t('Address') }}</span><input #url type="url" placeholder="https://github.com/owner/name" required /></label>
         <label class="field short"><span>{{ t('Branch') }}</span><input #branch [placeholder]="t('Default')" /></label>
@@ -90,7 +92,7 @@ export class Repositories {
     this.api.removeRepository(id).subscribe({ next: () => this.load(), error: (e) => this.error.set(message(e)) });
   }
 
-  private load(): void {
+  protected load(): void {
     this.api.repositories().subscribe({
       next: (p) => this.repositories.set(p.content),
       error: (e) => this.error.set(message(e)),

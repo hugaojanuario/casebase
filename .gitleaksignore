@@ -1,0 +1,2 @@
+# Only the PEM markers around a key that the test generates when it runs.
+5a26b48172fef4d01e2d74a04e38e5d6c37bedf1:knowledge/knowledge-api/src/test/java/dev/casebase/knowledge/domain/github/FakeGithubApp.java:private-key:91
