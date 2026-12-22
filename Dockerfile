@@ -4,7 +4,9 @@ FROM eclipse-temurin:21-jdk AS build
 ARG MODULE
 WORKDIR /app
 COPY . .
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -ntp package -DskipTests -pl "$MODULE" -am \
+# The wrapper downloads Maven without retrying.
+RUN --mount=type=cache,target=/root/.m2 for i in 1 2 3; do ./mvnw -q -v > /dev/null && break; sleep 10; done; \
+    ./mvnw -q -B -ntp package -DskipTests -pl "$MODULE" -am \
     && java -Djarmode=tools -jar "$MODULE"/target/*.jar extract --layers --launcher --destination /extracted
 
 # Only attached by the environments that set JAVA_TOOL_OPTIONS=-javaagent (Datadog).
