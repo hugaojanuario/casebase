@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: knowledge-worker
+  config:
+    import: classpath:knowledge-core.yml, optional:file:.env[.properties]
+  flyway:
+    enabled: false                 # knowledge-api owns the migrations
+  kafka:
+    listener:
+      ack-mode: record
+      concurrency: ${WORKER_CONCURRENCY:3}
+
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+casebase:
+  worker:
+    retry:
+      attempts: 4
+      initial-interval: 1s
+      max-interval: 30s
