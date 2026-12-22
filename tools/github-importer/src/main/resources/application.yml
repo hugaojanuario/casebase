@@ -9,7 +9,7 @@ spring:
   http:
     clients:
       connect-timeout: 10s
-      read-timeout: 5m
+      read-timeout: 60s
 
 importer:
   github-url: https://api.github.com
