@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.casebase.importer.ImporterProperties;
-import dev.casebase.importer.codemap.SourceFile;
+import dev.casebase.codemap.SourceFile;
 import dev.casebase.importer.github.ImportedCase;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;

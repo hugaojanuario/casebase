@@ -20,6 +20,7 @@
 	<modules>
 		<module>libs/event-contracts</module>
 		<module>libs/service-commons</module>
+		<module>libs/code-map</module>
 		<module>knowledge/knowledge-core</module>
 		<module>knowledge/knowledge-api</module>
 		<module>knowledge/knowledge-worker</module>
@@ -34,6 +35,7 @@
 		<springdoc.version>3.3.0</springdoc.version>
 		<resilience4j.version>2.4.0</resilience4j.version>
 		<awssdk.version>2.61.5</awssdk.version>
+		<jgit.version>7.8.1.202611041320-r</jgit.version>
 		<archunit.version>1.5.1</archunit.version>
 	</properties>
 

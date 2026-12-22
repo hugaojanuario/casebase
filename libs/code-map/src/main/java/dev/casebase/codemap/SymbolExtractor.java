@@ -1,4 +1,4 @@
-package dev.casebase.importer.codemap;
+package dev.casebase.codemap;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -7,10 +7,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.springframework.stereotype.Component;
-
 /** Regular expressions instead of a parser per language: names only need to be good enough to be searched. */
-@Component
 public class SymbolExtractor {
 
     private static final int MAX_SYMBOLS = 60;
@@ -18,24 +15,36 @@ public class SymbolExtractor {
     private static final Set<String> KEYWORDS = Set.of("if", "for", "while", "switch", "catch", "return", "new", "else",
         "constructor", "function", "super", "synchronized", "try");
 
-    private static final Map<String, String> LANGUAGES = Map.of("java", "java", "ts", "typescript", "php", "php");
+    private static final Map<String, String> LANGUAGES = Map.of("java", "java", "ts", "typescript",
+        "js", "javascript", "php", "php", "sql", "sql", "pks", "sql", "pkb", "sql", "prc", "sql");
     private static final Pattern SKIPPED = Pattern.compile(
         "(^|/)(tests?|__tests__|testsuite|testing|demo|node_modules|vendor|dist|build|target)/|\\.(spec|test|d)\\.ts$|"
             + "(Test|Tests|IT)\\.java$|Test\\.php$|\\.min\\.");
+    private static final Pattern SKIPPED_DOCUMENT = Pattern.compile("(?i)(^|/)(node_modules|vendor|dist|build|target)/"
+        + "|(^|/)(license|changelog|code_of_conduct)[^/]*$");
 
     private static final Pattern TYPES = Pattern.compile(
         "(?m)^[ \\t]*(?:(?:export|default|public|protected|private|abstract|final|static|sealed|readonly)\\s+)*"
             + "(?:class|interface|enum|record|trait|@interface)\\s+(\\w+)");
+    private static final Pattern SCRIPT_METHODS = Pattern.compile(
+        "(?m)^(?:[ \\t]+(?:(?:public|protected|private|static|async|override|readonly)\\s+)*"
+            + "(\\w+)\\s*\\([^)]*\\)\\s*(?::[^{;=]+)?\\{|(?:export\\s+)?(?:async\\s+)?function\\s+(\\w+))");
     private static final Map<String, Pattern> METHODS = Map.of(
         "java", Pattern.compile("(?m)^[ \\t]+(?:(?:public|protected|private|static|final|abstract|default|synchronized)\\s+)+"
             + "(?:<[^>]+>\\s+)?[\\w.<>\\[\\], ?]+\\s+(\\w+)\\s*\\("),
-        "typescript", Pattern.compile("(?m)^(?:[ \\t]+(?:(?:public|protected|private|static|async|override|readonly)\\s+)*"
-            + "(\\w+)\\s*\\([^)]*\\)\\s*(?::[^{;=]+)?\\{|(?:export\\s+)?(?:async\\s+)?function\\s+(\\w+))"),
-        "php", Pattern.compile("(?m)^[ \\t]*(?:(?:public|protected|private|static|final|abstract)\\s+)*function\\s+&?(\\w+)"));
+        "typescript", SCRIPT_METHODS, "javascript", SCRIPT_METHODS,
+        "php", Pattern.compile("(?m)^[ \\t]*(?:(?:public|protected|private|static|final|abstract)\\s+)*function\\s+&?(\\w+)"),
+        "sql", Pattern.compile("(?im)^[ \\t]*(?:create\\s+(?:or\\s+(?:replace|alter)\\s+)?(?:(?:non)?editionable\\s+)?"
+            + "(?:table|view|package\\s+body|package|trigger|procedure|function|proc)|procedure|function)\\s+"
+            + "(?:if\\s+not\\s+exists\\s+)?(?:[\\w\"\\[\\]$#]+\\.)?[\"\\[]?([\\w$#]+)"));
     private static final Pattern DOC = Pattern.compile("(?s)/\\*\\*(.*?)\\*/");
 
     public boolean accepts(String path) {
         return LANGUAGES.containsKey(extension(path)) && !SKIPPED.matcher(path).find();
+    }
+
+    public boolean isDocument(String path) {
+        return extension(path).equalsIgnoreCase("md") && !SKIPPED_DOCUMENT.matcher(path).find();
     }
 
     public SourceFile extract(String path, String source) {
