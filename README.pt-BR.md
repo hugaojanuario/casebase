@@ -53,6 +53,8 @@ hacks/smoke-test.sh      # registra um caso, espera o índice, busca e tria um c
 
 Toda mudança no ambiente roda esse mesmo comando do zero no [CI](.github/workflows/demo.yml).
 
+**Pouca memória?** Se o Docker tem menos de 8 GB, os modelos não cabem e os casos ficam sem indexar. Crie `infra/docker/.env` com `EMBEDDING_PROVIDER=none` e `CHAT_PROVIDER=none`: a busca usa só as palavras, e o diagnóstico fica com o Claude Code. Em um Mac, o Ollama nativo gasta menos: use `OLLAMA_URL=http://host.docker.internal:11434`.
+
 | | |
 |---|---|
 | UI | http://localhost:8088 (chave de API `change-me`) |
@@ -63,8 +65,8 @@ Toda mudança no ambiente roda esse mesmo comando do zero no [CI](.github/workfl
 Conectar o Claude Code:
 
 ```bash
-claude mcp add --transport http casebase http://localhost:8080/mcp --header "X-API-Key: change-me"
-claude mcp add --transport http casebase-triage http://localhost:8082/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase http://127.0.0.1:8080/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase-triage http://127.0.0.1:8082/mcp --header "X-API-Key: change-me"
 ```
 
 `./mvnw verify` compila e testa tudo (Java 21 e Docker). Para carregar issues públicas, veja [eval/README.md](eval/README.md). Para usar no trabalho, com dados só na sua máquina, veja o [modo trabalho](docs/work-mode.md).

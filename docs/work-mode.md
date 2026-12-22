@@ -20,8 +20,8 @@ Para dividir o servidor com outras pessoas, veja o [modo time](team-mode.md).
 ## Conectar o Claude Code
 
 ```bash
-claude mcp add --transport http casebase http://localhost:8090/mcp --header "X-API-Key: <CASEBASE_API_KEY>"
-claude mcp add --transport http casebase-triage http://localhost:8092/mcp --header "X-API-Key: <CASEBASE_API_KEY>"
+claude mcp add --transport http casebase http://127.0.0.1:8090/mcp --header "X-API-Key: <CASEBASE_API_KEY>"
+claude mcp add --transport http casebase-triage http://127.0.0.1:8092/mcp --header "X-API-Key: <CASEBASE_API_KEY>"
 ```
 
 No modo demo as portas são `8080` e `8082`.

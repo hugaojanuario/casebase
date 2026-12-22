@@ -59,6 +59,8 @@ hacks/smoke-test.sh      # registers a case, waits for the index, searches and t
 
 Every change to the environment runs this same command from zero in [CI](.github/workflows/demo.yml).
 
+**Little memory?** When Docker has less than 8 GB, the models do not fit and the cases are never indexed. Create `infra/docker/.env` with `EMBEDDING_PROVIDER=none` and `CHAT_PROVIDER=none`: the search uses only the words, and Claude Code makes the diagnosis. On a Mac, the native Ollama takes less: use `OLLAMA_URL=http://host.docker.internal:11434`.
+
 | | |
 |---|---|
 | UI | http://localhost:8088 (API key `change-me`) |
@@ -69,8 +71,8 @@ Every change to the environment runs this same command from zero in [CI](.github
 Connect Claude Code:
 
 ```bash
-claude mcp add --transport http casebase http://localhost:8080/mcp --header "X-API-Key: change-me"
-claude mcp add --transport http casebase-triage http://localhost:8082/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase http://127.0.0.1:8080/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase-triage http://127.0.0.1:8082/mcp --header "X-API-Key: change-me"
 ```
 
 Build and test everything with `./mvnw verify` (Java 21 and Docker). To load public issues, see [eval/README.md](eval/README.md).

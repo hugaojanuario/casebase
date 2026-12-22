@@ -130,6 +130,7 @@ services:
       KAFKA_SERVERS: kafka:19092
       REDIS_HOST: redis
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}   # none: search only by words, when the memory does not fit bge-m3
     depends_on:
       db:
         condition: service_healthy
@@ -161,6 +162,7 @@ services:
       GIT_TOKEN: ${GIT_TOKEN:-}
       KAFKA_SERVERS: kafka:19092
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}   # none: search only by words, when the memory does not fit bge-m3
     depends_on:
       knowledge-api:
         condition: service_healthy
