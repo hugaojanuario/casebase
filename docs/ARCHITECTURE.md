@@ -443,10 +443,10 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 
 - [x] Golden dataset com divisão temporal: issues antigas formam a base, recentes formam o teste (sem vazamento)
 - [x] Métricas objetivas: acurácia da stack, hit@5 de arquivos (o arquivo alterado de verdade está entre os 5 sugeridos?) e MRR
-- [ ] LLM-as-judge para a causa provável: rubrica de 1 a 5, juiz diferente do modelo avaliado, validado contra 20 notas dadas por você
+- [ ] LLM-as-judge para a causa provável: rubrica de 1 a 5, juiz diferente do modelo avaliado, validado contra 20 notas dadas por você (o juiz já rodou, faltam as suas notas)
 - [x] `tools/eval-runner` gera relatório JSON + Markdown em `eval/reports/`
 - [x] CI roda só as métricas de busca (sem LLM) em PR que mexe em busca ou prompt, e falha se cair mais que X%. A avaliação completa roda manual e o relatório é commitado
-- [ ] Comparar prompt v1 vs v2 e modelo A vs B
+- [x] Comparar prompt v1 vs v2 e modelo A vs B
 
 **Você aprende:** avaliação de RAG e LLM, regressão de qualidade em CI.
 **Pronto quando:** README com a tabela "baseline vs atual".
