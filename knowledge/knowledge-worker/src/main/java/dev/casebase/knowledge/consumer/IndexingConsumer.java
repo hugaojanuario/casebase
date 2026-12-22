@@ -1,6 +1,7 @@
 package dev.casebase.knowledge.consumer;
 
 import dev.casebase.events.CaseRegistered;
+import dev.casebase.events.DocumentRegistered;
 import dev.casebase.events.ReindexRequested;
 import dev.casebase.events.RepoUpdated;
 import dev.casebase.knowledge.domain.chunk.service.IndexingService;
@@ -14,6 +15,7 @@ public class IndexingConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(IndexingConsumer.class);
     private static final String CASES = "case-indexer";
+    private static final String DOCUMENTS = "document-indexer";
     private static final String REPOS = "repo-indexer";
 
     private final IdempotentConsumer consumer;
@@ -27,6 +29,11 @@ public class IndexingConsumer {
     @KafkaListener(id = CASES, topics = "casebase.case.registered.v1")
     void onCaseRegistered(String message) {
         consumer.consume(CASES, message, CaseRegistered.class, e -> indexing.indexCase(e.caseId()));
+    }
+
+    @KafkaListener(id = DOCUMENTS, topics = "casebase.document.registered.v1")
+    void onDocumentRegistered(String message) {
+        consumer.consume(DOCUMENTS, message, DocumentRegistered.class, e -> indexing.indexDocument(e.documentId()));
     }
 
     /** Own group: a full reindex does not delay cases that were just registered. */

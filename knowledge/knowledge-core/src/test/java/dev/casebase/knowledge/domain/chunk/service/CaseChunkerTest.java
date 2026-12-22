@@ -27,13 +27,13 @@ class CaseChunkerTest {
         String paragraph = "word ".repeat(150).strip();
         String text = String.join("\n\n", List.of(paragraph, paragraph, paragraph, paragraph, paragraph));
 
-        List<String> parts = CaseChunker.split(text);
+        List<String> parts = TextSplitter.split(text);
         assertThat(parts).hasSizeGreaterThan(1).allSatisfy(p -> assertThat(p).hasSizeLessThanOrEqualTo(2000));
         assertThat(String.join("\n\n", parts)).isEqualTo(text);
     }
 
     @Test
     void splitsTextWithoutAnySpace() {
-        assertThat(CaseChunker.split("x".repeat(4500))).extracting(String::length).containsExactly(2000, 2000, 500);
+        assertThat(TextSplitter.split("x".repeat(4500))).extracting(String::length).containsExactly(2000, 2000, 500);
     }
 }

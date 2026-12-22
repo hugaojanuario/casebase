@@ -7,6 +7,8 @@ import java.util.UUID;
 
 import dev.casebase.commons.security.CallerContext;
 import dev.casebase.events.CaseRegistered;
+import dev.casebase.knowledge.domain.chunk.enums.SourceType;
+import dev.casebase.knowledge.domain.chunk.repository.ChunkRepository;
 import dev.casebase.knowledge.domain.module.SystemModule;
 import dev.casebase.knowledge.domain.module.service.SystemModuleService;
 import dev.casebase.knowledge.domain.supportcase.SupportCase;
@@ -34,16 +36,21 @@ public class SupportCaseService {
     private final SupportCaseRepository cases;
     private final SystemModuleService modules;
     private final CaseMarkdownParser parser;
+    private final FreeFormCaseParser freeForm;
+    private final ChunkRepository chunks;
     private final Redactor redactor;
     private final StorageService storage;
     private final Validator validator;
     private final OutboxRepository outbox;
 
     public SupportCaseService(SupportCaseRepository cases, SystemModuleService modules, CaseMarkdownParser parser,
-            Redactor redactor, StorageService storage, Validator validator, OutboxRepository outbox) {
+            FreeFormCaseParser freeForm, ChunkRepository chunks, Redactor redactor, StorageService storage,
+            Validator validator, OutboxRepository outbox) {
         this.cases = cases;
         this.modules = modules;
         this.parser = parser;
+        this.freeForm = freeForm;
+        this.chunks = chunks;
         this.redactor = redactor;
         this.storage = storage;
         this.validator = validator;
@@ -70,7 +77,36 @@ public class SupportCaseService {
         if (markdown == null || markdown.isBlank()) {
             throw new BusinessRuleException("Case is empty.");
         }
-        SupportCase c = register(parser.parse(markdown), CaseSource.MARKDOWN);
+        return store(parser.parse(markdown), markdown);
+    }
+
+    /** For notes that already existed: the case format is preferred, but any Markdown is accepted. */
+    @Transactional
+    public SupportCase importNotes(String markdown, String name) {
+        if (markdown == null || markdown.isBlank()) {
+            throw new BusinessRuleException("Case is empty.");
+        }
+        CaseRequestDto dto;
+        try {
+            dto = parser.parse(markdown);
+        } catch (BusinessRuleException e) {
+            dto = freeForm.parse(markdown, name);
+        }
+        return store(dto.externalRef() == null ? dto.withReference(FreeFormCaseParser.reference(name)) : dto, markdown);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        SupportCase c = get(id);
+        chunks.delete(SourceType.CASE, List.of(id));
+        cases.delete(c);
+        if (c.getStorageKey() != null) {
+            storage.delete(c.getStorageKey());
+        }
+    }
+
+    private SupportCase store(CaseRequestDto dto, String markdown) {
+        SupportCase c = register(dto, CaseSource.MARKDOWN);
         c.storedAt("cases/" + c.getId() + ".md");
         storage.save(c.getStorageKey(), redactor.redact(markdown).getBytes(StandardCharsets.UTF_8), "text/markdown");
         return c;

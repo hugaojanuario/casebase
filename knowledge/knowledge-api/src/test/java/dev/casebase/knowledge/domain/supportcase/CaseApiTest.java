@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -93,6 +94,20 @@ class CaseApiTest {
         SupportCase saved = cases.findByExternalRef(ref).orElseThrow();
         assertThat(saved.getTitle()).isEqualTo("Second title");
         assertThat(saved.getQueries()).hasSize(1);
+    }
+
+    @Test
+    void importsNotesInAnyFormatAndDeletesThem() throws Exception {
+        String path = "old/" + UUID.randomUUID() + ".md";
+        for (String fix : new String[] {"Reiniciar", "Aumentar a memória"}) {
+            mvc.perform(multipart("/cases/import-notes").file(new MockMultipartFile("file", "n.md", "text/markdown",
+                    ("# Serviço caiu\n## Problema\nFora do ar\n## Correção\n" + fix).getBytes(StandardCharsets.UTF_8)))
+                    .param("path", path))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.solution").value(fix));
+        }
+        SupportCase saved = cases.findByExternalRef(path.replace(".md", "")).orElseThrow();
+        mvc.perform(delete("/cases/" + saved.getId())).andExpect(status().isNoContent());
+        mvc.perform(get("/cases/" + saved.getId())).andExpect(status().isNotFound());
     }
 
     @Test

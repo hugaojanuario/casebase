@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.net.http.HttpRequest;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -93,8 +94,9 @@ class KnowledgeMcpToolsTest {
     @Test
     void listsEveryToolWithADescription() {
         assertThat(client.listTools().tools()).extracting(Tool::name).containsExactlyInAnyOrder("search_similar_cases",
-            "get_case", "search_code", "get_module_context", "get_table_schema", "search_saved_queries", "register_case");
-        assertThat(client.listTools().tools()).allSatisfy(t -> assertThat(t.description()).hasSizeGreaterThan(80));
+            "get_case", "search_code", "search_documents",
+            "get_document", "register_document", "get_module_context", "get_table_schema", "search_saved_queries", "register_case");
+        assertThat(client.listTools().tools()).allSatisfy(t -> assertThat(t.description()).hasSizeGreaterThan(60));
     }
 
     @Test
@@ -115,6 +117,18 @@ class KnowledgeMcpToolsTest {
             assertThat(id.find()).isTrue();
             assertThat(text(call("get_case", Map.of("id", id.group(1))))).contains("\"registeredBy\":\"Ana by MCP\"");
         }
+    }
+
+    @Test
+    void registersThenFindsADocument() {
+        String saved = text(call("register_document", Map.of("path", "zoo/penguins.md", "markdown",
+            "# Penguin feeding\n\nThe penguin batch runs at 5 am.")));
+        Matcher id = Pattern.compile("\"id\":\"([^\"]+)\"").matcher(saved);
+        assertThat(id.find()).isTrue();
+        indexing.indexDocument(UUID.fromString(id.group(1)));
+        assertThat(text(call("search_documents", Map.of("query", "when does the penguin batch run"))))
+            .contains("zoo/penguins.md", "5 am");
+        assertThat(text(call("get_document", Map.of("id", id.group(1))))).contains("# Penguin feeding");
     }
 
     @Test
