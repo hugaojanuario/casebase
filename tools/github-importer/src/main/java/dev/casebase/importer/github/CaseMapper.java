@@ -44,6 +44,7 @@ public class CaseMapper {
             return "";
         }
         String text = markdown.replace("\r\n", "\n").replaceAll("(?s)<!--.*?-->", "")
+            .replaceAll("(?m)^\\s*[-*] \\[[ xX]].*$|^_No response_$", "")
             .replaceAll("!\\[[^]]*]\\([^)]*\\)", "").replaceAll("(?i)<img[^>]*>", "").replaceAll("\n{3,}", "\n\n").strip();
         return limit(text, MAX_TEXT);
     }

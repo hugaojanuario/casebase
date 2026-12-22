@@ -25,6 +25,7 @@ class GithubClientTest {
     void waitsAndRetriesWhenGithubAsksTo() {
         server.expect(requestTo("https://github.test/graphql"))
             .andRespond(withStatus(HttpStatus.FORBIDDEN).header("Retry-After", "0"));
+        server.expect(requestTo("https://github.test/graphql")).andRespond(withSuccess());
         server.expect(requestTo("https://github.test/graphql")).andExpect(header("Authorization", "Bearer token"))
             .andExpect(jsonPath("$.variables.owner").value("acme"))
             .andRespond(withSuccess("""

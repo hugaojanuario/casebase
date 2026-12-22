@@ -90,7 +90,13 @@ public class GithubClient {
         for (int attempt = 1; ; attempt++) {
             Duration wait = Duration.ofSeconds(1L << attempt);
             try {
-                return call.run();
+                T result = call.run();
+                if (result != null) {
+                    return result;
+                }
+                if (attempt == MAX_ATTEMPTS) {
+                    throw new IllegalStateException("GitHub keeps returning an empty response.");
+                }
             } catch (RestClientResponseException e) {
                 HttpStatusCode status = e.getStatusCode();
                 boolean limited = status.value() == 403 || status.value() == 429;

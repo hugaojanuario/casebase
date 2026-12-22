@@ -35,7 +35,7 @@ class CaseMapperTest {
     @Test
     void joinsTheIssueAndThePullRequest() {
         List<ImportedCase> cases = mapper.map("acme/shop", "java",
-            pr(3, List.of("web/a.java", "web/b.java", "README.md"), issue("acme/shop", "<!-- template -->\nBoom ![x](y)")));
+            pr(3, List.of("web/a.java", "web/b.java", "README.md"), issue("acme/shop", "<!-- template -->\n- [x] I searched\nBoom ![x](y)")));
 
         assertThat(cases).containsExactly(new ImportedCase("acme/shop#3", "shop", "web", List.of("java"), List.of("bug"),
             LocalDate.of(2026, 1, 5), "Login fails", "Boom", "Fix login\n\nCloses #3",
