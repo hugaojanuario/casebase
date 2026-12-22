@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import dev.casebase.commons.security.CallerContext;
 import dev.casebase.events.CaseRegistered;
 import dev.casebase.knowledge.domain.module.SystemModule;
 import dev.casebase.knowledge.domain.module.service.SystemModuleService;
@@ -85,6 +86,7 @@ public class SupportCaseService {
             redactor.redact(dto.solution()), redactor.redact(dto.lessons()));
         c.classify(module(dto), dto.stack(), redactor.redact(dto.tags()), redactor.redact(dto.filesChanged()),
             dto.resolvedAt());
+        c.registeredBy(CallerContext.name());
         c.clearQueries();
         for (CaseQueryDto q : dto.queries() == null ? List.<CaseQueryDto>of() : dto.queries()) {
             c.addQuery(q.dialect(), redactor.redact(q.sql()), redactor.redact(q.description()));

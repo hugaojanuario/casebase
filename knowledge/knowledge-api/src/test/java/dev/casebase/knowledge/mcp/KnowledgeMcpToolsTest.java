@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 
 import dev.casebase.knowledge.IntegrationTest;
 import dev.casebase.commons.security.ApiKeyFilter;
+import dev.casebase.knowledge.domain.accesskey.service.AccessKeyService;
 import dev.casebase.knowledge.domain.chunk.service.IndexingService;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto.CodeFileDto;
@@ -60,6 +61,8 @@ class KnowledgeMcpToolsTest {
     CodeFileService files;
     @Autowired
     IndexingService indexing;
+    @Autowired
+    AccessKeyService keys;
 
     McpSyncClient client;
 
@@ -101,6 +104,17 @@ class KnowledgeMcpToolsTest {
             .contains("MCP-1");
         assertThat(text(call("get_module_context", Map.of("system", "Portal", "module", "login"))))
             .contains("Zebra token", "SELECT * FROM sessions");
+    }
+
+    @Test
+    void recordsWhoRegisteredTheCase() {
+        try (McpSyncClient ana = client(keys.create("Ana by MCP").key())) {
+            ana.initialize();
+            Matcher id = Pattern.compile("\"id\":\"([^\"]+)\"").matcher(text(ana.callTool(CallToolRequest
+                .builder("register_case").arguments(Map.of("markdown", CASE.replace("MCP-1", "MCP-2"))).build())));
+            assertThat(id.find()).isTrue();
+            assertThat(text(call("get_case", Map.of("id", id.group(1))))).contains("\"registeredBy\":\"Ana by MCP\"");
+        }
     }
 
     @Test

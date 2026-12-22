@@ -75,6 +75,9 @@ public class SupportCase extends BaseEntity {
     @Column(name = "resolved_at")
     private LocalDate resolvedAt;
 
+    @Column(name = "registered_by")
+    private String registeredBy;
+
     @OneToMany(mappedBy = "supportCase", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CaseQuery> queries = new ArrayList<>();
 
@@ -115,6 +118,15 @@ public class SupportCase extends BaseEntity {
 
     public void storedAt(String storageKey) {
         this.storageKey = storageKey;
+    }
+
+    /** Whoever wrote the current version, which is not always who created the case. */
+    public void registeredBy(String name) {
+        this.registeredBy = name;
+    }
+
+    public String getRegisteredBy() {
+        return registeredBy;
     }
 
     public String getExternalRef() {
