@@ -41,8 +41,16 @@ class TriageTestConfiguration {
     }
 
     @Bean
-    DynamicPropertyRegistrar knowledgeUrl(FakeKnowledgeApi knowledge) {
-        return registry -> registry.add("casebase.knowledge.url", knowledge::url);
+    FakeGithub fakeGithub() {
+        return new FakeGithub();
+    }
+
+    @Bean
+    DynamicPropertyRegistrar fakeUrls(FakeKnowledgeApi knowledge, FakeGithub github) {
+        return registry -> {
+            registry.add("casebase.knowledge.url", knowledge::url);
+            registry.add("casebase.github.url", github::url);
+        };
     }
 
     @Bean

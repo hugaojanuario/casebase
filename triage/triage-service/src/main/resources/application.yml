@@ -150,5 +150,9 @@ casebase:
     model: ${CHAT_MODEL:qwen2.5:3b}
     cache-ttl: 24h
     prices: []                     # models without a price cost 0, like the local ones
+  github:                          # triage of issues opened in your own repositories; off without a secret
+    webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
+    token: ${GITHUB_COMMENT_TOKEN:}
+    repos: ${GITHUB_WEBHOOK_REPOS:}
   triage:
     prompt-version: ${PROMPT_VERSION:triage-v1}
