@@ -94,7 +94,7 @@ class KnowledgeMcpToolsTest {
     @Test
     void listsEveryToolWithADescription() {
         assertThat(client.listTools().tools()).extracting(Tool::name).containsExactlyInAnyOrder("search_similar_cases",
-            "get_case", "search_code", "search_documents",
+            "get_case", "search_code", "read_code_file", "search_documents",
             "get_document", "register_document", "get_module_context", "get_table_schema", "search_saved_queries", "register_case");
         assertThat(client.listTools().tools()).allSatisfy(t -> assertThat(t.description()).hasSizeGreaterThan(60));
     }
@@ -134,11 +134,14 @@ class KnowledgeMcpToolsTest {
     @Test
     void findsCode() {
         files.save(new CodeFileBatchDto("acme/zoo", List.of(
-            new CodeFileDto("src/GiraffeFeeder.java", "java", List.of("GiraffeFeeder", "feedAll"), null))));
+            new CodeFileDto("src/GiraffeFeeder.java", "java", List.of("GiraffeFeeder", "feedAll"), null,
+                "class GiraffeFeeder {\n  String password = \"abc\";\n}"))));
         indexing.indexRepo("acme/zoo");
         assertThat(text(call("search_code", Map.of("query", "giraffe feeder")))).contains("acme/zoo", "GiraffeFeeder.java");
         assertThat(text(call("search_code", Map.of("query", "giraffe feeder", "repo", "acme/other"))))
             .doesNotContain("GiraffeFeeder.java");
+        assertThat(text(call("read_code_file", Map.of("repo", "acme/zoo", "path", "src/GiraffeFeeder.java", "firstLine", 2))))
+            .contains("[SECRET]", "\"firstLine\":2", "\"totalLines\":3").doesNotContain("abc", "class GiraffeFeeder");
     }
 
     @Test
