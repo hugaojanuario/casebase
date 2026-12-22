@@ -22,6 +22,33 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  redis:
+    image: redis:8.4-alpine
+    command: [ "redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru" ]
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  # Each service has its own database user. Runs on every start, so it also covers volumes that already exist.
+  db-roles:
+    image: pgvector/pgvector:pg17
+    environment:
+      PGHOST: db
+      PGUSER: casebase
+      PGPASSWORD: casebase
+      PGDATABASE: casebase
+      TRIAGE_DB_PASSWORD: triage
+    entrypoint: [ "bash", "/roles.sh" ]
+    volumes:
+      - ./roles.sh:/roles.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
   kafka:
     image: apache/kafka:4.2.0
     environment:
@@ -81,7 +108,7 @@ services:
     profiles: [ai, apps]
     environment:
       OLLAMA_HOST: ollama
-    entrypoint: [ "ollama", "pull", "bge-m3" ]
+    entrypoint: [ "sh", "-c", "ollama pull bge-m3 && ollama pull ${CHAT_MODEL:-qwen2.5:3b}" ]
     depends_on:
       ollama:
         condition: service_healthy
@@ -97,6 +124,7 @@ services:
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:-}
       DB_HOST: db
       KAFKA_SERVERS: kafka:19092
+      REDIS_HOST: redis
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
     depends_on:
       db:
@@ -130,6 +158,32 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+
+  triage-service:
+    profiles: [apps]
+    build:
+      context: ../..
+      args:
+        MODULE: triage/triage-service
+    environment:
+      CASEBASE_API_KEY: ${CASEBASE_API_KEY:-change-me}
+      CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:-}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:3b}
+      DB_HOST: db
+      TRIAGE_DB_PASSWORD: triage
+      KAFKA_SERVERS: kafka:19092
+      KNOWLEDGE_URL: http://knowledge-api:8080
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      REDIS_HOST: redis
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+      knowledge-api:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8082:8082"
 
 volumes:
   pgdata:
