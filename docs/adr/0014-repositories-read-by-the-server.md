@@ -13,7 +13,7 @@ The administrator registers the HTTPS address. The worker compares the last comm
 
 - **No working tree:** symbolic links and file names of the repository never touch the disk of the server.
 - **Allowed hosts:** only HTTPS to listed hosts, so the server cannot be used to reach its internal network.
-- **Token:** one read-only token, in the environment, sent only to `GIT_HOST`.
+- **Token:** one read-only token, in the environment, sent only to `GIT_HOST`. Repositories of github.com use a GitHub App instead, see [ADR 0015](0015-github-app-for-private-repositories.md).
 
 ## Alternatives considered
 

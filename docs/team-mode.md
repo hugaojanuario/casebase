@@ -19,7 +19,8 @@ O servidor busca, e o Claude de cada um raciocina. Por isso não é preciso cont
 Siga o [modo trabalho](work-mode.md) na máquina que será o servidor. Em `.env.work`:
 
 - `CASEBASE_REDACTION_TERMS`: nomes da empresa, clientes e sistemas que devem ser mascarados;
-- `GIT_HOST` e `GIT_TOKEN`: para repositórios privados, com um token **só de leitura**.
+- `CASEBASE_SECRET_KEY`: opcional, protege a chave do GitHub guardada no banco. Sem ela, vale a `CASEBASE_API_KEY`;
+- `GIT_HOST` e `GIT_TOKEN`: só para repositórios privados **fora do github.com**, com um token **só de leitura**.
 
 As portas só escutam em `127.0.0.1`. Para o time acessar, ponha um proxy com HTTPS (Caddy, nginx) na frente da porta `8098`, de preferência só na VPN. Essa porta serve o painel, as APIs e o MCP. Sem HTTPS, as chaves passam abertas na rede.
 
@@ -36,6 +37,10 @@ No painel, com a chave `CASEBASE_API_KEY` (ele segue o idioma do navegador; para
 | Código | **Repositórios**, com o endereço HTTPS | mapa de código, atualizado a cada hora. Os `.md` do repositório viram documentos |
 | O que cada módulo faz | **Módulos** | contexto lido antes de mexer no módulo |
 
+- **Repositórios privados do GitHub:** em **Repositórios**, clique em **Conectar GitHub**.
+  1. O GitHub abre com o app preenchido. Confirme a criação.
+  2. Escolha a conta ou a organização e os repositórios. Se você não for dono da organização, o pedido vai para os donos.
+  3. De volta ao painel, adicione os repositórios da lista.
 - **Formato:** qualquer `.md` entra. Títulos como *Problema*, *Causa*, *Solução* e *Arquivos alterados* são reconhecidos, e o que não for reconhecido vai para as lições. Veja o [formato de caso](case-format.md).
 - **Arquivos muito bagunçados:** use a skill `/importar-casos <pasta>` no Claude Code. Ele lê, converte e registra.
 - **Importar de novo** a mesma pasta atualiza os casos, sem duplicar. A referência é o caminho do arquivo, então não renomeie as pastas.
