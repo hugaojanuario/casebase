@@ -1,0 +1,16 @@
+# Same number of dimensions as bge-m3, but another space: run POST /admin/reindex after changing the provider.
+spring:
+  ai:
+    model:
+      embedding: bedrock-titan
+    bedrock:
+      aws:
+        region: ${AWS_REGION:us-east-1}
+      titan:
+        embedding:
+          model: ${EMBEDDING_MODEL:amazon.titan-embed-text-v2:0}
+          input-type: text
+
+casebase:
+  embedding:
+    model: ${EMBEDDING_MODEL:amazon.titan-embed-text-v2:0}
