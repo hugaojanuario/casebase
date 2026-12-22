@@ -17,6 +17,8 @@ import dev.casebase.knowledge.domain.supportcase.enums.CaseSource;
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
 import dev.casebase.knowledge.domain.supportcase.service.SupportCaseService;
 import dev.casebase.commons.dto.PageDto;
+import dev.casebase.commons.security.AdminOnly;
+import dev.casebase.knowledge.infra.text.TextDecoder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,14 +29,17 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -89,6 +94,21 @@ public class CaseApiController {
     @Operation(summary = "Import a case from Markdown text")
     ResponseEntity<CaseResponseDto> importText(@RequestBody byte[] markdown) {
         return created(service.importMarkdown(new String(markdown, StandardCharsets.UTF_8)));
+    }
+
+    @PostMapping(path = "/import-notes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Import notes written in any format; the same path updates the case")
+    ResponseEntity<CaseResponseDto> importNotes(@RequestParam MultipartFile file, @RequestParam @NotBlank String path)
+            throws IOException {
+        return created(service.importNotes(TextDecoder.decode(file.getBytes()), path));
+    }
+
+    @AdminOnly
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a case")
+    void delete(@PathVariable UUID id) {
+        service.delete(id);
     }
 
     private static ResponseEntity<CaseResponseDto> created(SupportCase c) {
