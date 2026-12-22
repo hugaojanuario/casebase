@@ -1,0 +1,104 @@
+package dev.casebase.knowledge.domain.supportcase.service;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import dev.casebase.knowledge.domain.module.SystemModule;
+import dev.casebase.knowledge.domain.module.service.SystemModuleService;
+import dev.casebase.knowledge.domain.supportcase.SupportCase;
+import dev.casebase.knowledge.domain.supportcase.dtos.CaseQueryDto;
+import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
+import dev.casebase.knowledge.domain.supportcase.enums.CaseSource;
+import dev.casebase.knowledge.domain.supportcase.repository.SupportCaseRepository;
+import dev.casebase.knowledge.infra.exception.BusinessRuleException;
+import dev.casebase.knowledge.infra.exception.NotFoundException;
+import dev.casebase.knowledge.infra.redaction.Redactor;
+import dev.casebase.knowledge.infra.storage.StorageService;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class SupportCaseService {
+
+    private final SupportCaseRepository cases;
+    private final SystemModuleService modules;
+    private final CaseMarkdownParser parser;
+    private final Redactor redactor;
+    private final StorageService storage;
+    private final Validator validator;
+
+    public SupportCaseService(SupportCaseRepository cases, SystemModuleService modules, CaseMarkdownParser parser,
+            Redactor redactor, StorageService storage, Validator validator) {
+        this.cases = cases;
+        this.modules = modules;
+        this.parser = parser;
+        this.redactor = redactor;
+        this.storage = storage;
+        this.validator = validator;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SupportCase> list(UUID moduleId, Pageable pageable) {
+        return cases.list(moduleId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public SupportCase get(UUID id) {
+        return cases.findById(id).orElseThrow(() -> new NotFoundException("Case", id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<SupportCase> recent(UUID moduleId, int limit) {
+        return cases.findByModuleIdOrderByResolvedAtDescCreatedAtDesc(moduleId, Limit.of(limit));
+    }
+
+    @Transactional
+    public SupportCase importMarkdown(String markdown) {
+        if (markdown == null || markdown.isBlank()) {
+            throw new BusinessRuleException("Case is empty.");
+        }
+        SupportCase c = register(parser.parse(markdown), CaseSource.MARKDOWN);
+        c.storedAt("cases/" + c.getId() + ".md");
+        storage.save(c.getStorageKey(), redactor.redact(markdown).getBytes(StandardCharsets.UTF_8), "text/markdown");
+        return c;
+    }
+
+    /** Registering an external_ref again updates the existing case. */
+    @Transactional
+    public SupportCase register(CaseRequestDto dto, CaseSource source) {
+        validate(dto);
+        SupportCase c = dto.externalRef() == null ? new SupportCase(null, source)
+            : cases.findByExternalRef(dto.externalRef()).orElseGet(() -> new SupportCase(dto.externalRef(), source));
+        c.describe(redactor.redact(dto.title()), redactor.redact(dto.symptom()), redactor.redact(dto.rootCause()),
+            redactor.redact(dto.solution()), redactor.redact(dto.lessons()));
+        c.classify(module(dto), dto.stack(), redactor.redact(dto.tags()), redactor.redact(dto.filesChanged()),
+            dto.resolvedAt());
+        c.clearQueries();
+        for (CaseQueryDto q : dto.queries() == null ? List.<CaseQueryDto>of() : dto.queries()) {
+            c.addQuery(q.dialect(), redactor.redact(q.sql()), redactor.redact(q.description()));
+        }
+        return cases.saveAndFlush(c);
+    }
+
+    private SystemModule module(CaseRequestDto dto) {
+        if (dto.system() == null || dto.system().isBlank()) {
+            return null;
+        }
+        return modules.findOrCreate(dto.system(), dto.module() == null || dto.module().isBlank() ? "general" : dto.module());
+    }
+
+    private void validate(CaseRequestDto dto) {
+        Set<ConstraintViolation<CaseRequestDto>> violations = validator.validate(dto);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+    }
+}
