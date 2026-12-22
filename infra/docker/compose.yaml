@@ -123,6 +123,10 @@ services:
       CASEBASE_API_KEY: ${CASEBASE_API_KEY:-change-me}
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:-}
       DB_HOST: db
+      GIT_ALLOWED_HOSTS: ${GIT_ALLOWED_HOSTS:-github.com,gitlab.com,bitbucket.org}
+      GIT_HOST: ${GIT_HOST:-}
+      GIT_USERNAME: ${GIT_USERNAME:-}
+      GIT_TOKEN: ${GIT_TOKEN:-}
       KAFKA_SERVERS: kafka:19092
       REDIS_HOST: redis
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
@@ -151,6 +155,10 @@ services:
     environment:
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:-}
       DB_HOST: db
+      GIT_ALLOWED_HOSTS: ${GIT_ALLOWED_HOSTS:-github.com,gitlab.com,bitbucket.org}
+      GIT_HOST: ${GIT_HOST:-}
+      GIT_USERNAME: ${GIT_USERNAME:-}
+      GIT_TOKEN: ${GIT_TOKEN:-}
       KAFKA_SERVERS: kafka:19092
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
     depends_on:
