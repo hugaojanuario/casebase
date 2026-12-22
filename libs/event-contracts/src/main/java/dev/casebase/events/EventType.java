@@ -7,6 +7,7 @@ public enum EventType {
 
     CASE_REGISTERED("case.registered", CaseRegistered.class),
     DOCUMENT_REGISTERED("document.registered", DocumentRegistered.class),
+    REPO_SYNC_REQUESTED("repo.sync-requested", RepoSyncRequested.class),
     REPO_UPDATED("repo.updated", RepoUpdated.class),
     REINDEX_REQUESTED("reindex.requested", ReindexRequested.class),
     TICKET_OPENED("ticket.opened", TicketOpened.class),
