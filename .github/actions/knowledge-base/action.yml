@@ -1,0 +1,111 @@
+name: Knowledge base with public cases
+description: >-
+  Builds the services, downloads the public cases of a corpus and leaves them indexed behind knowledge-api on port 8080.
+  Without a GPU the vectors take about an hour for 300 cases, so the indexed database is kept in the cache.
+
+inputs:
+  corpus:
+    description: File with one externalRef per line
+    required: true
+  solved-before:
+    description: 'Only load cases solved before a date, by repository: "keycloak=2026-11-24 glpi=2026-07-21"'
+    default: ''
+  code-map:
+    description: Also index the source files of the repositories, only by text
+    default: 'false'
+  github-token:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+
+    - name: Build
+      shell: bash
+      run: ./mvnw -B -q -ntp package -DskipTests
+
+    - uses: actions/cache@v5
+      with:
+        path: data/cases
+        key: cases-${{ hashFiles(inputs.corpus) }}
+
+    - uses: ./.github/actions/ollama
+      with:
+        models: bge-m3
+
+    - name: Download the public cases
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        CORPUS: ${{ inputs.corpus }}
+      run: |
+        fetch() {
+          grep -q "^$1#" "$CORPUS" || return 0
+          [ -s "data/cases/$3.jsonl" ] || java -jar tools/github-importer/target/github-importer-*.jar fetch \
+            --repo="$1" --stack="$2" --only="$CORPUS" --out="data/cases/$3.jsonl"
+        }
+        fetch keycloak/keycloak java keycloak
+        fetch NG-ZORRO/ng-zorro-antd angular ng-zorro-antd
+        fetch opensourcepos/opensourcepos php opensourcepos
+        fetch glpi-project/glpi php glpi
+        wc -l data/cases/*.jsonl
+
+    - uses: actions/cache/restore@v5
+      id: base
+      with:
+        path: data/base.dump
+        key: base-${{ inputs.code-map }}-${{ inputs.solved-before }}-${{ hashFiles(inputs.corpus, 'knowledge/knowledge-core/src/main/resources/db/**', 'knowledge/knowledge-core/src/main/java/**/chunk/**', 'knowledge/knowledge-core/src/main/java/**/embedding/**') }}
+
+    - name: Start PostgreSQL, Kafka and Redis
+      shell: bash
+      env:
+        CASEBASE_CACHE_ENABLED: 'false'
+      run: |
+        docker compose -f infra/docker/compose.yaml up -d --wait db kafka redis
+        if [ -f data/base.dump ]; then
+          docker exec -i pgvector-db pg_restore -U casebase -d casebase < data/base.dump
+        fi
+        docker compose -f infra/docker/compose.yaml run --rm db-roles
+        java -jar knowledge/knowledge-api/target/knowledge-api-*.jar > api.log 2>&1 &
+        curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8080/actuator/health
+
+    - name: Index
+      if: steps.base.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        CORPUS: ${{ inputs.corpus }}
+        SOLVED_BEFORE: ${{ inputs.solved-before }}
+        CODE_MAP: ${{ inputs.code-map }}
+      run: |
+        importer() { java -jar tools/github-importer/target/github-importer-*.jar "$@"; }
+        worker() { java -jar knowledge/knowledge-worker/target/knowledge-worker-*.jar >> worker.log 2>&1 & }
+        count() { docker exec pgvector-db psql -U casebase -Atc "select count(*) from knowledge.$1"; }
+        wait_for() { while [ "$(count "$1")" != 0 ]; do echo "$(date +%T) $(count "$1") waiting"; sleep 30; done; }
+
+        worker
+        for file in data/cases/*.jsonl; do
+          date=$(tr ' ' '\n' <<< "$SOLVED_BEFORE" | sed -n "s/^$(basename "$file" .jsonl)=//p")
+          importer load --in="$file" ${date:+--solved-before=$date}
+        done
+        wait_for "cases where status = 'REGISTERED'"
+        pkill -f knowledge-worker
+
+        if [ "$CODE_MAP" = true ]; then
+          EMBEDDING_PROVIDER=none worker
+          for repo in $(cut -d'#' -f1 "$CORPUS" | sort -u); do importer code-map --repo="$repo"; done
+          wait_for "code_files f where not exists (select from knowledge.chunks c where c.source_id = f.id)"
+          pkill -f knowledge-worker
+        fi
+        docker exec pgvector-db pg_dump -U casebase -Fc --exclude-schema=triage casebase > data/base.dump
+
+    - uses: actions/cache/save@v5
+      if: steps.base.outputs.cache-hit != 'true'
+      with:
+        path: data/base.dump
+        key: ${{ steps.base.outputs.cache-primary-key }}
