@@ -58,7 +58,7 @@ Documento vivo. Toda decisão importante vira um ADR em `docs/adr/`. Se escolher
 
 | Camada | Escolha | Por quê |
 |---|---|---|
-| Linguagem | Java 25 (LTS) | LTS mais recente. Tudo que você sabe de Java 21 continua valendo |
+| Linguagem | Java 21 (LTS) | LTS com records, pattern matching e virtual threads |
 | Framework | Spring Boot 4.x | padrão de mercado e base do Spring AI 2 |
 | IA no Java | Spring AI 2.x | ChatClient, EmbeddingModel, saída estruturada e servidor MCP por anotação (`@McpTool`) |
 | Banco | PostgreSQL + pgvector | relacional, vetor e full-text no mesmo banco. O RDS suporta |
@@ -278,7 +278,8 @@ casebase/
 │   ├── adr/                     # decisões de arquitetura
 │   └── runbooks/                # um por alerta do Datadog
 ├── libs/
-│   └── event-contracts/         # envelope + eventos v1
+│   ├── event-contracts/         # envelope + eventos v1
+│   └── service-commons/         # segurança, redação, cache e erros comuns
 ├── knowledge/
 │   ├── knowledge-core/          # domínio, casos de uso e persistência (Etapa 4)
 │   ├── knowledge-api/           # REST + MCP
@@ -293,51 +294,56 @@ casebase/
 │   └── reports/
 ├── infra/
 │   ├── docker/                  # compose.yaml, compose.work.yaml
+│   ├── datadog/                 # dashboards, monitors e SLO (Etapa 7)
 │   └── terraform/               # Etapa 8
 ├── load-tests/                  # k6 (Etapa 9)
+├── ui/                          # Angular (Etapa 10)
 └── .github/workflows/
 ```
 
 Até a Etapa 3 o Knowledge é um módulo só (`knowledge-api`), com pacotes bem separados. Na Etapa 4 extraímos o `knowledge-core`. Esse refactor é de propósito e mostra a evolução no histórico do Git.
 
-### Pacotes (arquitetura hexagonal)
+### Pacotes (por domínio)
 
 ```
 dev.casebase.knowledge
-├── domain/            # entidades, value objects e regras. Zero Spring
-│   └── port/          # interfaces: CaseRepository, EmbeddingPort, EventPublisher...
-├── application/       # casos de uso: RegisterCase, SearchCases...
-├── adapter/
-│   ├── in/rest/
-│   ├── in/mcp/
-│   ├── in/kafka/
-│   ├── out/persistence/
-│   ├── out/embedding/
-│   ├── out/storage/
-│   └── out/messaging/
-└── config/
+├── domain/<entidade>/     # controller, dtos, enums, repository, service e a própria entidade
+├── config/
+├── infra/                 # embeddings, storage: técnica, sem regra de negócio
+├── mcp/                   # tools, prompts e resources
+└── messaging/             # Kafka
 ```
 
-Regra (verificada com ArchUnit): `domain` não depende de nada. `application` depende só de `domain`. `adapter` depende de `application` e `domain`.
- 
+O plano original era hexagonal. A troca e o motivo estão no [ADR 0003](adr/0003-package-by-domain.md). O ArchUnit confere os limites: nada depende de controller, `infra` não conhece `domain`, serviço não conhece a web e entidade não usa Spring.
+
 ---
 
 ## 11. Roadmap por etapas
 
 Estimativas grosseiras, em ritmo de meio período. Sem pressa: só passa para a próxima etapa quando a anterior estiver pronta de verdade.
 
+### Onde paramos
+
+O código das etapas 0 a 9 está pronto e testado, e a etapa 10 tem UI, webhook do GitHub e prompts/resources MCP. O que falta depende de você, porque exige conta, uso real ou julgamento humano:
+
+- **Uso real:** duas semanas de diário (Etapa 2).
+- **Avaliação:** dar as 20 notas humanas que validam o juiz (Etapa 6, passo a passo em `eval/README.md`).
+- **Datadog:** criar a conta, aplicar `infra/datadog` e simular o incidente com prints (Etapa 7). O Terraform passa no `validate`, mas nunca foi aplicado.
+- **AWS:** criar a conta e rodar `make up` (Etapa 8). O mesmo vale aqui: validado, nunca aplicado.
+- **Portfólio:** GIF da demo e post no LinkedIn (Etapa 9).
+
 ### Etapa 0 — Fundação (~1 semana)
 
 **Objetivo:** repo de pé, build e CI verdes, banco subindo no Docker.
 
-- [ ] Criar repo público `casebase`: README mínimo, licença MIT e `.gitignore` (Maven, IntelliJ, VS Code, Node, Terraform, `data/`, `.env*` exceto `.env.example`)
-- [ ] Ativar secret scanning e push protection do GitHub e proteger a `main` (PR obrigatório, CI verde)
-- [ ] Adicionar este arquivo em `docs/ARCHITECTURE.md`
-- [ ] Parent POM multi-módulo com Maven Wrapper, Java 25 e BOMs do Spring Boot e do Spring AI
-- [ ] Módulo `knowledge-api` gerado no start.spring.io (Web, Validation, Actuator, Data JPA, Flyway, PostgreSQL, Testcontainers)
-- [ ] `infra/docker/compose.yaml` com PostgreSQL + pgvector
-- [ ] GitHub Actions: build + testes em todo PR, mais gitleaks
-- [ ] ADR 0001 (usar ADRs) e ADR 0002 (monorepo multi-módulo)
+- [x] Criar repo público `casebase`: README mínimo, licença MIT e `.gitignore` (Maven, IntelliJ, VS Code, Node, Terraform, `data/`, `.env*` exceto `.env.example`)
+- [ ] Ativar secret scanning e push protection do GitHub e proteger a `main` (PR obrigatório, CI verde). Falta só marcar o CI como obrigatório no ruleset
+- [x] Adicionar este arquivo em `docs/ARCHITECTURE.md`
+- [x] Parent POM multi-módulo com Maven Wrapper, Java 21 e BOMs do Spring Boot e do Spring AI
+- [x] Módulo `knowledge-api` gerado no start.spring.io (Web, Validation, Actuator, Data JPA, Flyway, PostgreSQL, Testcontainers)
+- [x] `infra/docker/compose.yaml` com PostgreSQL + pgvector
+- [x] GitHub Actions: build + testes em todo PR, mais gitleaks
+- [x] ADR 0001 (usar ADRs) e ADR 0002 (monorepo multi-módulo)
 
 **Você aprende:** Maven multi-módulo, BOM, CI, proteção de branch.
 **Pronto quando:** `./mvnw verify` verde local e no CI, `docker compose up` sobe o banco e `/actuator/health` responde `UP`.
@@ -346,17 +352,17 @@ Estimativas grosseiras, em ritmo de meio período. Sem pressa: só passa para a 
 
 **Objetivo:** cadastrar e buscar casos, sistemas, módulos, schemas e queries.
 
-- [ ] Domínio puro (sem Spring): `System`, `Module`, `Case`, `TableSchema`, `SavedQuery`, `Stack` + testes unitários
-- [ ] Migrações Flyway das tabelas do schema `knowledge`
-- [ ] Adaptadores de persistência (JPA) + testes com Testcontainers
-- [ ] Casos de uso: `RegisterCase`, `GetCase`, `SearchCases`, `RegisterModule`, `RegisterTableSchema`, `SaveQuery`
-- [ ] REST com validação, paginação, erros em ProblemDetail (RFC 9457) e OpenAPI (springdoc)
-- [ ] `docs/case-format.md` + `CaseMarkdownParser` (ver Apêndice A). Aceita títulos em PT e EN
-- [ ] Ajustar a skill `fechar-chamado` para gerar o .md nesse formato
-- [ ] `Redactor` com regras configuráveis + testes parametrizados (um caso de teste por tipo de dado sensível)
-- [ ] Porta `DocumentStorage` (guarda o .md original) com adaptador de disco local
-- [ ] Busca full-text no Postgres (tsvector + índice GIN)
-- [ ] Teste ArchUnit das camadas
+- [x] Domínio puro (sem Spring): `System`, `Module`, `Case`, `TableSchema`, `SavedQuery`, `Stack` + testes unitários
+- [x] Migrações Flyway das tabelas do schema `knowledge`
+- [x] Adaptadores de persistência (JPA) + testes com Testcontainers
+- [x] Casos de uso: `RegisterCase`, `GetCase`, `SearchCases`, `RegisterModule`, `RegisterTableSchema`, `SaveQuery`
+- [x] REST com validação, paginação, erros em ProblemDetail (RFC 9457) e OpenAPI (springdoc)
+- [x] `docs/case-format.md` + `CaseMarkdownParser` (ver Apêndice A). Aceita títulos em PT e EN
+- [x] Ajustar a skill `fechar-chamado` para gerar o .md nesse formato
+- [x] `Redactor` com regras configuráveis + testes parametrizados (um caso de teste por tipo de dado sensível)
+- [x] Porta `DocumentStorage` (guarda o .md original) com adaptador de disco local
+- [x] Busca full-text no Postgres (tsvector + índice GIN)
+- [x] Teste ArchUnit das camadas
 
 **Você aprende:** DDD tático, hexagonal na prática, Flyway, Testcontainers, full-text no Postgres.
 **Pronto quando:** `POST /cases/import` com um .md salva o caso redigido e `GET /cases/search?q=` encontra.
@@ -365,14 +371,14 @@ Estimativas grosseiras, em ritmo de meio período. Sem pressa: só passa para a 
 
 **Objetivo:** o Claude Code consultando a base. **A partir daqui você já usa no trabalho.**
 
-- [ ] Starter do servidor MCP do Spring AI (WebMVC, transporte Streamable HTTP, escutando só em localhost)
-- [ ] Tools da tabela da seção 9 (as da Etapa 2), cada uma com descrição caprichada
-- [ ] Autenticação simples por API key
-- [ ] Testes do adaptador MCP com um cliente MCP de teste
+- [x] Starter do servidor MCP do Spring AI (WebMVC, transporte Streamable HTTP, escutando só em localhost)
+- [x] Tools da tabela da seção 9 (as da Etapa 2), cada uma com descrição caprichada
+- [x] Autenticação simples por API key
+- [x] Testes do adaptador MCP com um cliente MCP de teste
 - [ ] Conectar: `claude mcp add --transport http casebase http://localhost:8080/mcp`
-- [ ] Modo trabalho: `compose.work.yaml`, volume em `~/.casebase` e `.env.work` ignorado
-- [ ] Skill `fechar-chamado` chamando `register_case` no final
-- [ ] Diário simples de uso (data, chamado genérico, ajudou ou não) para virar métrica
+- [x] Modo trabalho: `compose.work.yaml`, volume em `~/.casebase` e `.env.work` ignorado
+- [x] Skill `fechar-chamado` chamando `register_case` no final
+- [x] Diário simples de uso (data, chamado genérico, ajudou ou não) para virar métrica
 
 **Você aprende:** protocolo MCP, desenho de tools para LLM.
 **Pronto quando:** 2 semanas de uso real e o diário com os primeiros números.
@@ -381,15 +387,15 @@ Estimativas grosseiras, em ritmo de meio período. Sem pressa: só passa para a 
 
 **Objetivo:** volume de dados reais e públicos, e uma busca que entende significado, com números.
 
-- [ ] Escolher 3 ou 4 repos open source (Java, Angular, PHP) com critério: ativos, com issues ligadas a PRs ("Fixes #123") e tamanho médio
-- [ ] Schemas de exemplo públicos: Oracle HR e SQL Server AdventureWorks
-- [ ] `tools/github-importer`: issue fechada + PR mergeado viram um caso (sintoma = issue, solução = PR, arquivos = arquivos alterados). Token via env e respeito ao rate limit
-- [ ] Code map: indexar caminho, classes, métodos e um resumo de cada arquivo dos repos
-- [ ] Ollama no compose + `EmbeddingModel` do Spring AI (`bge-m3`, 1024 dimensões)
-- [ ] Tabela `chunks` com índice HNSW. Chunk por seção do caso
-- [ ] Busca híbrida: full-text + vetor, combinadas com RRF (Reciprocal Rank Fusion)
-- [ ] 30 a 50 perguntas com resposta esperada para medir recall@5 e MRR: full-text vs vetor vs híbrida
-- [ ] ADRs: pgvector com SQL próprio e busca híbrida com RRF
+- [x] Escolher 3 ou 4 repos open source (Java, Angular, PHP) com critério: ativos, com issues ligadas a PRs ("Fixes #123") e tamanho médio
+- [x] Schemas de exemplo públicos: Oracle HR e SQL Server AdventureWorks
+- [x] `tools/github-importer`: issue fechada + PR mergeado viram um caso (sintoma = issue, solução = PR, arquivos = arquivos alterados). Token via env e respeito ao rate limit
+- [x] Code map: indexar caminho, classes, métodos e um resumo de cada arquivo dos repos
+- [x] Ollama no compose + `EmbeddingModel` do Spring AI (`bge-m3`, 1024 dimensões)
+- [x] Tabela `chunks` com índice HNSW. Chunk por seção do caso
+- [x] Busca híbrida: full-text + vetor, combinadas com RRF (Reciprocal Rank Fusion)
+- [x] 30 a 50 perguntas com resposta esperada para medir recall@5 e MRR: full-text vs vetor vs híbrida
+- [x] ADRs: pgvector com SQL próprio e busca híbrida com RRF
 
 Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de issues assim vai ficar lento, e é exatamente isso que motiva o Kafka na etapa seguinte.
 
@@ -400,16 +406,16 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 
 **Objetivo:** indexação assíncrona e confiável.
 
-- [ ] Kafka (KRaft) + Kafka UI no compose
-- [ ] `libs/event-contracts`: envelope + eventos v1
-- [ ] Extrair `knowledge-core` e criar `knowledge-worker`
-- [ ] Outbox: tabela + publicador por polling com `FOR UPDATE SKIP LOCKED`
-- [ ] Consumidor idempotente (`processed_events`)
-- [ ] Retry com backoff + DLQ + endpoint de admin para reprocessar a DLQ
-- [ ] Reindexação: `POST /admin/reindex` publica eventos
-- [ ] Status do caso: `REGISTERED` → `INDEXED`
-- [ ] Testes com Testcontainers (Kafka): evento duplicado não indexa duas vezes, falha vai para a DLQ e queda entre o commit e o envio não perde evento
-- [ ] ADRs: outbox por polling vs Debezium, e eventos só com ID vs estado completo
+- [x] Kafka (KRaft) + Kafka UI no compose
+- [x] `libs/event-contracts`: envelope + eventos v1
+- [x] Extrair `knowledge-core` e criar `knowledge-worker`
+- [x] Outbox: tabela + publicador por polling com `FOR UPDATE SKIP LOCKED`
+- [x] Consumidor idempotente (`processed_events`)
+- [x] Retry com backoff + DLQ + endpoint de admin para reprocessar a DLQ
+- [x] Reindexação: `POST /admin/reindex` publica eventos
+- [x] Status do caso: `REGISTERED` → `INDEXED`
+- [x] Testes com Testcontainers (Kafka): evento duplicado não indexa duas vezes, falha vai para a DLQ e queda entre o commit e o envio não perde evento
+- [x] ADRs: outbox por polling vs Debezium, e eventos só com ID vs estado completo
 
 **Você aprende:** Kafka a fundo (partições, chave, consumer group, offset, lag), outbox, idempotência, DLQ.
 **Pronto quando:** importar cerca de 2.000 issues sem travar a API, com tempo e vazão medidos.
@@ -418,15 +424,15 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 
 **Objetivo:** chamado novo vira uma triagem útil.
 
-- [ ] Módulo `triage-service` com schema `triage`
-- [ ] Porta de LLM com adaptadores Ollama (local) e Bedrock (cloud), escolhidos por profile
-- [ ] Pipeline: classificar a stack → buscar casos parecidos (HTTP na knowledge-api) → montar o contexto → LLM com saída estruturada (record Java) → arquivos suspeitos (histórico dos casos + code map) → causa provável + confiança
-- [ ] Entrada síncrona (REST + tool MCP `triage_ticket`) e assíncrona (`ticket.opened` → `ticket.triaged`)
-- [ ] Resilience4j no LLM e na knowledge-api: timeout, retry e circuit breaker. Fallback: devolve só os casos parecidos, sem LLM
-- [ ] Redis: cache do embedding da consulta e da resposta do LLM (chave = hash de prompt + modelo). Medir o ganho
-- [ ] Gravar tokens, latência, modelo, versão do prompt e custo estimado por triagem
-- [ ] Prompt versionado em arquivo (`prompts/triage-v1.st`)
-- [ ] ADR: triagem síncrona + assíncrona
+- [x] Módulo `triage-service` com schema `triage`
+- [x] Porta de LLM com adaptadores Ollama (local) e Bedrock (cloud), escolhidos por profile
+- [x] Pipeline: classificar a stack → buscar casos parecidos (HTTP na knowledge-api) → montar o contexto → LLM com saída estruturada (record Java) → arquivos suspeitos (histórico dos casos + code map) → causa provável + confiança
+- [x] Entrada síncrona (REST + tool MCP `triage_ticket`) e assíncrona (`ticket.opened` → `ticket.triaged`)
+- [x] Resilience4j no LLM e na knowledge-api: timeout, retry e circuit breaker. Fallback: devolve só os casos parecidos, sem LLM
+- [x] Redis: cache do embedding da consulta e da resposta do LLM (chave = hash de prompt + modelo). Medir o ganho
+- [x] Gravar tokens, latência, modelo, versão do prompt e custo estimado por triagem
+- [x] Prompt versionado em arquivo (`prompts/triage-v1.st`)
+- [x] ADR: triagem síncrona + assíncrona
 
 **Você aprende:** Spring AI ChatClient, saída estruturada, engenharia de prompt, resiliência, cache.
 **Pronto quando:** `triage_ticket` funciona no Claude Code e o fallback funciona com o Ollama desligado.
@@ -435,10 +441,10 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 
 **Objetivo:** provar com números que a IA ajuda.
 
-- [ ] Golden dataset com divisão temporal: issues antigas formam a base, recentes formam o teste (sem vazamento)
-- [ ] Métricas objetivas: acurácia da stack, hit@5 de arquivos (o arquivo alterado de verdade está entre os 5 sugeridos?) e MRR
+- [x] Golden dataset com divisão temporal: issues antigas formam a base, recentes formam o teste (sem vazamento)
+- [x] Métricas objetivas: acurácia da stack, hit@5 de arquivos (o arquivo alterado de verdade está entre os 5 sugeridos?) e MRR
 - [ ] LLM-as-judge para a causa provável: rubrica de 1 a 5, juiz diferente do modelo avaliado, validado contra 20 notas dadas por você
-- [ ] `tools/eval-runner` gera relatório JSON + Markdown em `eval/reports/`
+- [x] `tools/eval-runner` gera relatório JSON + Markdown em `eval/reports/`
 - [ ] CI roda só as métricas de busca (sem LLM) em PR que mexe em busca ou prompt, e falha se cair mais que X%. A avaliação completa roda manual e o relatório é commitado
 - [ ] Comparar prompt v1 vs v2 e modelo A vs B
 
@@ -450,15 +456,15 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 **Objetivo:** enxergar o sistema inteiro e ser alertado antes do problema.
 
 - [ ] Conta Datadog (Student Pack, se elegível)
-- [ ] Datadog Agent no compose, `dd-java-agent` nos serviços e unified service tagging (`env`, `service`, `version`)
-- [ ] Traces distribuídos: API → Kafka → worker e triage → knowledge → LLM
-- [ ] Logs em JSON correlacionados com o trace
-- [ ] Métricas customizadas (Micrometer): tokens, custo, latência do LLM, acerto do cache
-- [ ] Lag dos consumidores do Kafka (integração do agent ou Data Streams Monitoring)
-- [ ] Dashboards: visão geral, Kafka e IA
-- [ ] Monitors: taxa de 5xx, lag alto, DLQ > 0, p95 da triagem e custo diário de LLM
-- [ ] SLO (exemplo: 99% das buscas abaixo de 300 ms)
-- [ ] Um runbook em `docs/runbooks/` para cada monitor (isso é sustentação, sua área)
+- [x] Datadog Agent no compose, `dd-java-agent` nos serviços e unified service tagging (`env`, `service`, `version`)
+- [x] Traces distribuídos: API → Kafka → worker e triage → knowledge → LLM
+- [x] Logs em JSON correlacionados com o trace
+- [x] Métricas customizadas (Micrometer): tokens, custo, latência do LLM, acerto do cache
+- [x] Lag dos consumidores do Kafka (integração do agent ou Data Streams Monitoring)
+- [x] Dashboards: visão geral, Kafka e IA
+- [x] Monitors: taxa de 5xx, lag alto, DLQ > 0, p95 da triagem e custo diário de LLM
+- [x] SLO (exemplo: 99% das buscas abaixo de 300 ms)
+- [x] Um runbook em `docs/runbooks/` para cada monitor (isso é sustentação, sua área)
 
 **Você aprende:** APM, tracing distribuído, SLO, alertas acionáveis.
 **Pronto quando:** você simula um incidente (derruba o Ollama), recebe o alerta, acha a causa pelo trace e documenta no README com prints.
@@ -468,16 +474,16 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 **Objetivo:** tudo na nuvem, subindo e descendo com um comando.
 
 - [ ] Criar a conta AWS **só agora** (o plano Free tem prazo). No primeiro dia: MFA no root, usuário no IAM Identity Center e alerta de budget
-- [ ] Terraform: state remoto em S3 e módulos `network`, `ecr`, `rds`, `ecs`, `s3`, `secrets`
-- [ ] Rede sem NAT Gateway (caro): tasks em subnet pública com security group restrito, ou VPC endpoints (ADR)
-- [ ] RDS PostgreSQL com pgvector, na menor instância
-- [ ] Adaptador S3 para a porta `DocumentStorage`
+- [x] Terraform: state remoto em S3 e módulos `network`, `ecr`, `rds`, `ecs`, `s3`, `secrets`
+- [x] Rede sem NAT Gateway (caro): tasks em subnet pública com security group restrito, ou VPC endpoints (ADR)
+- [x] RDS PostgreSQL com pgvector, na menor instância
+- [x] Adaptador S3 para a porta `DocumentStorage`
 - [ ] Bedrock: habilitar os modelos, trocar o profile e reindexar com Titan Embeddings V2 (1024 dimensões)
-- [ ] Kafka na AWS (ADR): MSK (caro) vs Kafka de um nó em ECS/EC2 para a demo
-- [ ] ECS Fargate: serviços + Datadog Agent como sidecar
-- [ ] Segredos no Secrets Manager ou SSM Parameter Store
-- [ ] GitHub Actions: build da imagem → ECR → deploy no ECS, com OIDC (sem chave fixa)
-- [ ] `make up` / `make down` (apply e destroy) para ligar só na hora da demo
+- [x] Kafka na AWS (ADR): MSK (caro) vs Kafka de um nó em ECS/EC2 para a demo
+- [x] ECS Fargate: serviços + Datadog Agent como sidecar
+- [x] Segredos no Secrets Manager ou SSM Parameter Store
+- [x] GitHub Actions: build da imagem → ECR → deploy no ECS, com OIDC (sem chave fixa)
+- [x] `make up` / `make down` (apply e destroy) para ligar só na hora da demo
 
 **Você aprende:** Terraform, ECS, RDS, IAM, OIDC e controle de custo.
 **Pronto quando:** sobe do zero com um comando, a demo funciona e o destroy não deixa nada cobrando.
@@ -485,17 +491,18 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 ### Etapa 9 — Performance e portfólio (~1 semana)
 
 - [ ] k6: cenários de busca, tool MCP e triagem, medindo p50, p95, p99 e vazão (local e AWS)
-- [ ] Achar e corrigir um gargalo pelo Datadog, com antes e depois
+- [x] Achar e corrigir um gargalo, com antes e depois (achado com `EXPLAIN ANALYZE`, porque o Datadog ainda não foi ligado)
 - [ ] README final: problema, GIF da demo, diagrama, como rodar com um comando, números, links dos ADRs e limitações conhecidas
 - [ ] Post no LinkedIn contando o problema real e os números
 
 ### Etapa 10 — Bônus (opcional)
 
-- [ ] UI em Angular: busca, triagem e painel de avaliação
-- [ ] Webhook do GitHub: issue aberta num fork de demo dispara triagem automática que comenta na issue
+- [x] UI em Angular: busca, triagem e painel de avaliação
+- [x] Webhook do GitHub: issue aberta num fork de demo dispara triagem automática que comenta na issue
 - [ ] Avro + Schema Registry nos eventos
 - [ ] Datadog LLM Observability (verificar suporte a Java na época)
-- [ ] MCP resources e prompts, e OAuth no servidor MCP
+- [x] MCP resources e prompts
+- [ ] OAuth no servidor MCP
 
 ---
 
@@ -523,13 +530,13 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
  
 ---
 
-## 14. ADRs previstos
+## 14. ADRs
 
 | # | Decisão | Etapa |
 |---|---|---|
 | 0001 | Registrar decisões com ADR | 0 |
 | 0002 | Monorepo Maven multi-módulo | 0 |
-| 0003 | Arquitetura hexagonal | 1 |
+| 0003 | Pacotes por domínio em vez de hexagonal | 1 |
 | 0004 | pgvector com SQL próprio vs VectorStore pronto vs banco vetorial dedicado | 3 |
 | 0005 | Busca híbrida com RRF | 3 |
 | 0006 | Outbox por polling vs Debezium | 4 |
