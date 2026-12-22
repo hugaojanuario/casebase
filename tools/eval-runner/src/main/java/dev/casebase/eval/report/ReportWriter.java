@@ -3,7 +3,10 @@ package dev.casebase.eval.report;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -24,6 +27,18 @@ public class ReportWriter {
         Files.createDirectories(out.toAbsolutePath().getParent());
         Files.writeString(out.resolveSibling(out.getFileName() + ".json"), json.writeValueAsString(report) + "\n");
         Files.writeString(out.resolveSibling(out.getFileName() + ".md"), markdown(report));
+    }
+
+    /** Adds or replaces one variant, so runs made at different times end up in the same table. */
+    public void addRow(String name, String dataset, int items, Map<String, String> config, Report.Row row, Path out)
+            throws IOException {
+        Path file = out.resolveSibling(out.getFileName() + ".json");
+        List<Report.Row> rows = new ArrayList<>();
+        if (Files.exists(file)) {
+            read(file).rows().stream().filter(r -> !r.variant().equals(row.variant())).forEach(rows::add);
+        }
+        rows.add(row);
+        write(new Report(name, dataset, items, Instant.now(), config, rows), out);
     }
 
     public Report read(Path file) throws IOException {
