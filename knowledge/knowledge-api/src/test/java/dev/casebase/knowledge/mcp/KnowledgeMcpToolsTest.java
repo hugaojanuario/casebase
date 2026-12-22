@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.http.HttpRequest;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import dev.casebase.knowledge.IntegrationTest;
 import dev.casebase.commons.security.ApiKeyFilter;
@@ -13,7 +15,12 @@ import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
+import io.modelcontextprotocol.spec.McpSchema.GetPromptRequest;
+import io.modelcontextprotocol.spec.McpSchema.GetPromptResult;
+import io.modelcontextprotocol.spec.McpSchema.ReadResourceRequest;
+import io.modelcontextprotocol.spec.McpSchema.ReadResourceResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
+import io.modelcontextprotocol.spec.McpSchema.TextResourceContents;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -92,6 +99,20 @@ class KnowledgeMcpToolsTest {
         assertThat(result.isError()).isTrue();
         assertThat(text(result)).contains("must be a UUID");
         assertThat(text(call("get_table_schema", Map.of("database", "HR", "table", "NOPE")))).contains("not found");
+    }
+
+    @Test
+    void offersAPromptAndCasesAsResources() {
+        GetPromptResult prompt = client.getPrompt(GetPromptRequest.builder("solve_ticket")
+            .arguments(Map.of("ticket", "Zebra token expired")).build());
+        assertThat(((TextContent) prompt.messages().getFirst().content()).text())
+            .contains("search_similar_cases", "Zebra token expired");
+
+        Matcher id = Pattern.compile("\"id\":\"([^\"]+)\"").matcher(text(call("register_case", Map.of("markdown", CASE))));
+        assertThat(id.find()).isTrue();
+        ReadResourceResult resource = client.readResource(ReadResourceRequest.builder("case://" + id.group(1)).build());
+        assertThat(((TextResourceContents) resource.contents().getFirst()).text())
+            .contains("# Zebra token expires too early", "## Solution", "Read the expiry in seconds.");
     }
 
     @Test
