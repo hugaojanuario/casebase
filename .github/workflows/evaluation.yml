@@ -1,0 +1,107 @@
+name: Evaluation
+
+# The full triage evaluation, with language models. Slow, so it only runs by hand; the reports are committed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CASEBASE_API_KEY: ci
+  CASES: data/cases/keycloak.jsonl,data/cases/ng-zorro-antd.jsonl,data/cases/opensourcepos.jsonl,data/cases/glpi.jsonl
+  # The dates that split eval/datasets/triage-v1.jsonl: nothing solved after them enters the base.
+  SOLVED_BEFORE: keycloak=2026-11-24 ng-zorro-antd=2024-08-17 opensourcepos=2026-09-23 glpi=2026-07-21
+
+jobs:
+  index:
+    name: Base with the old issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/knowledge-base
+        with:
+          corpus: eval/datasets/triage-v1-corpus.txt
+          solved-before: ${{ env.SOLVED_BEFORE }}
+          code-map: true
+          github-token: ${{ github.token }}
+
+      - name: Check that no test issue is in the base
+        run: |
+          docker exec pgvector-db psql -U casebase -Atc "select external_ref from knowledge.cases" > data/base.txt
+          wc -l data/base.txt
+          ! jq -r .externalRef eval/datasets/triage-v1.jsonl | grep -Fxf data/base.txt
+
+      - name: Service logs
+        if: failure()
+        run: tail -n 60 api.log worker.log
+
+  triage:
+    name: ${{ matrix.name }}
+    needs: index
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: search-only, provider: none, model: none, prompt: triage-v1 }
+          - { name: qwen-v1, provider: ollama, model: 'qwen2.5:3b', prompt: triage-v1, judge: 'llama3.2:3b' }
+          - { name: qwen-v2, provider: ollama, model: 'qwen2.5:3b', prompt: triage-v2, judge: 'llama3.2:3b' }
+          - { name: llama-v2, provider: ollama, model: 'llama3.2:3b', prompt: triage-v2 }
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/knowledge-base
+        with:
+          corpus: eval/datasets/triage-v1-corpus.txt
+          solved-before: ${{ env.SOLVED_BEFORE }}
+          code-map: true
+          github-token: ${{ github.token }}
+
+      - name: Start triage-service
+        env:
+          CASEBASE_CACHE_ENABLED: 'false'
+          CHAT_PROVIDER: ${{ matrix.provider }}
+          CHAT_MODEL: ${{ matrix.model }}
+          PROMPT_VERSION: ${{ matrix.prompt }}
+          LLM_TIMEOUT: 900s
+        run: |
+          docker exec ollama ollama pull qwen2.5:3b
+          docker exec ollama ollama pull llama3.2:3b
+          java -jar triage/triage-service/target/triage-service-*.jar > triage.log 2>&1 &
+          curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8082/actuator/health
+
+      - name: Triage
+        env:
+          SPRING_HTTP_CLIENTS_READ_TIMEOUT: 35m
+        run: |
+          java -jar tools/eval-runner/target/eval-runner-*.jar triage --dataset=eval/datasets/triage-v1.jsonl \
+            --cases="$CASES" --variant="${{ matrix.name }}" --answers=data/answers/${{ matrix.name }}.jsonl \
+            --note="60 issues opened after the base was closed; GitHub Actions runner without GPU" --out=data/reports/triage
+          cat data/reports/triage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Judge
+        if: matrix.judge
+        env:
+          JUDGE_MODEL: ${{ matrix.judge }}
+          SPRING_HTTP_CLIENTS_READ_TIMEOUT: 35m
+        run: |
+          java -jar tools/eval-runner/target/eval-runner-*.jar judge --answers=data/answers/${{ matrix.name }}.jsonl \
+            --cases="$CASES" --variant="${{ matrix.name }}" --scores=data/scores/${{ matrix.name }}.jsonl --out=data/reports/judge
+          cat data/reports/judge.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: triage-${{ matrix.name }}
+          path: |
+            data/answers
+            data/scores
+            data/reports
+
+      - name: Service logs
+        if: failure()
+        run: tail -n 60 api.log triage.log

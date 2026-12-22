@@ -18,6 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {"spring.ai.model.chat=none", "casebase.security.api-key=test-key",
     "casebase.redaction.terms=Acme", "casebase.cache.enabled=false", "casebase.llm.model=fake",
     "casebase.llm.prices[0].model=fake", "casebase.llm.prices[0].input=1", "casebase.llm.prices[0].output=5",
+    "casebase.github.webhook-secret=hook-secret", "casebase.github.token=t", "casebase.github.repos=acme/shop",
     "resilience4j.retry.instances.llm.wait-duration=10ms", "resilience4j.retry.instances.knowledge.wait-duration=10ms",
     "casebase.consumer.retry.initial-interval=50ms", "casebase.consumer.retry.attempts=1"})
 public @interface IntegrationTest {

@@ -1,0 +1,25 @@
+name: Ollama
+description: Starts Ollama on port 11434 with the given models, kept in the cache between runs
+
+inputs:
+  models:
+    description: Space-separated model names
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v5
+      with:
+        path: ollama-models
+        key: ollama-${{ inputs.models }}
+
+    - name: Start Ollama
+      shell: bash
+      env:
+        MODELS: ${{ inputs.models }}
+      run: |
+        docker run -d --name ollama -p 11434:11434 -v "$PWD/ollama-models:/root/.ollama" ollama/ollama:0.40.25
+        for i in $(seq 1 30); do docker exec ollama ollama list && break; sleep 1; done
+        for model in $MODELS; do docker exec ollama ollama pull "$model"; done
+        docker exec ollama chmod -R a+rX /root/.ollama

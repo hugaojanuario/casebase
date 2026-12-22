@@ -24,6 +24,8 @@ class ApiKeyFilterTest {
         "/actuator/health,X-Other,none,200",
         "/actuator/metrics,X-Other,none,401",
         "/actuator/healthz,X-Other,none,401",
+        "/webhooks/github,X-Other,none,200",
+        "/webhooks/../cases,X-Other,none,401",
         "/swagger-ui/../cases,X-Other,none,401",
     })
     void requiresTheKey(String path, String header, String value, int expected) throws Exception {
