@@ -11,8 +11,8 @@ export class Theme {
     effect(() => (document.documentElement.style.colorScheme = this.dark() ? 'dark' : 'light'));
   }
 
-  toggle(): void {
-    this.dark.update((dark) => !dark);
-    localStorage.setItem(STORAGE, this.dark() ? 'dark' : 'light');
+  use(dark: boolean): void {
+    this.dark.set(dark);
+    localStorage.setItem(STORAGE, dark ? 'dark' : 'light');
   }
 }

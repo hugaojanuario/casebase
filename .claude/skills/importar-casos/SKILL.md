@@ -5,7 +5,7 @@ description: Lê uma pasta de .md antigos (chamados resolvidos ou documentação
 
 # Importar anotações antigas
 
-O painel (Import) já aceita qualquer `.md`, mas só adivinha as seções pelos títulos. Use esta skill quando os arquivos forem bagunçados e valer a pena uma leitura de verdade.
+O painel (Importar) já aceita qualquer `.md`, mas só adivinha as seções pelos títulos. Use esta skill quando os arquivos forem bagunçados e valer a pena uma leitura de verdade.
 
 ## Regras
 

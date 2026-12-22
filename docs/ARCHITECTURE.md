@@ -217,6 +217,7 @@ sequenceDiagram
 | `documents` | id, repo, path, title, content, registered_by |
 | `repositories` | id, name, url, branch, status, error, commit_id, code_files, documents, synced_at |
 | `access_keys` | id, name, key_hash, last_used_at, revoked_at |
+| `profile_photos` | owner, content_type, content |
 | `chunks` | id, source_type, source_id, content, tsv (tsvector), embedding vector(1024), embedding_model, metadata (jsonb) |
 | `outbox` | id, aggregate_type, aggregate_id, event_type, payload (jsonb), created_at, published_at |
 | `processed_events` | event_id, consumer, processed_at |
