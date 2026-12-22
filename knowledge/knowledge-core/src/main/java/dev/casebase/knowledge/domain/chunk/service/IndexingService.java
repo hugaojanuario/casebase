@@ -19,11 +19,15 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Embeddings are computed outside the transaction, so a slow model never holds a database connection. */
+/**
+ * Embeddings are computed outside the transaction, so a slow model never holds a database connection. Code and documents
+ * are saved as text first and can be found by their words while the vectors are not ready.
+ */
 @Service
 public class IndexingService {
 
-    private static final int REPO_BATCH = 200;
+    private static final int TEXT_BATCH = 500;
+    private static final int VECTOR_BATCH = 64;
 
     private final SupportCaseRepository cases;
     private final CodeFileRepository files;
@@ -71,28 +75,40 @@ public class IndexingService {
             return;
         }
         List<ChunkDraft> drafts = documentChunker.chunk(d);
-        List<float[]> vectors = embed(drafts);
+        replaceDocument(d, drafts, null);
+        if (embeddings.enabled()) {
+            replaceDocument(d, drafts, embed(drafts));
+        }
+    }
+
+    private void replaceDocument(Document d, List<ChunkDraft> drafts, List<float[]> vectors) {
         transaction.executeWithoutResult(tx -> {
-            if (documents.existsByIdAndUpdatedAt(documentId, d.getUpdatedAt())) {
-                chunks.delete(SourceType.DOCUMENT, List.of(documentId));
+            if (documents.existsByIdAndUpdatedAt(d.getId(), d.getUpdatedAt())) {
+                chunks.delete(SourceType.DOCUMENT, List.of(d.getId()));
                 chunks.insert(SourceType.DOCUMENT, drafts, vectors, embeddings.model());
             }
         });
     }
 
     public int indexRepo(String repo) {
-        int indexed = 0;
         List<CodeFile> batch;
-        while (!(batch = files.findOutdated(repo, embeddings.model(), REPO_BATCH)).isEmpty()) {
-            indexCodeFiles(batch);
+        while (!(batch = files.findUnsearchable(repo, TEXT_BATCH)).isEmpty()) {
+            replaceCodeFiles(batch, chunksOf(batch), null);
+        }
+        int indexed = 0;
+        while (!(batch = files.findOutdated(repo, embeddings.model(), VECTOR_BATCH)).isEmpty()) {
+            List<ChunkDraft> drafts = chunksOf(batch);
+            replaceCodeFiles(batch, drafts, embed(drafts));
             indexed += batch.size();
         }
         return indexed;
     }
 
-    private void indexCodeFiles(List<CodeFile> files) {
-        List<ChunkDraft> drafts = files.stream().map(CodeFile::toChunk).toList();
-        List<float[]> vectors = embed(drafts);
+    private static List<ChunkDraft> chunksOf(List<CodeFile> files) {
+        return files.stream().map(CodeFile::toChunk).toList();
+    }
+
+    private void replaceCodeFiles(List<CodeFile> files, List<ChunkDraft> drafts, List<float[]> vectors) {
         transaction.executeWithoutResult(tx -> {
             chunks.delete(SourceType.CODE_FILE, files.stream().map(CodeFile::getId).toList());
             chunks.insert(SourceType.CODE_FILE, drafts, vectors, embeddings.model());

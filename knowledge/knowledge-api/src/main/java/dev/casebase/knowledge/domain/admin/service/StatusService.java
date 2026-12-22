@@ -24,7 +24,8 @@ public class StatusService {
     }
 
     public StatusDto status() {
-        return new StatusDto(status.count(), embeddings.enabled() ? embeddings.model() : null, git.hosts(),
+        String model = embeddings.enabled() ? embeddings.model() : null;
+        return new StatusDto(status.count(model), model, git.hosts(),
             git.hasToken() ? git.host() : null, (int) redaction.terms().stream().filter(t -> !t.isBlank()).count());
     }
 }
