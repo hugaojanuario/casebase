@@ -57,6 +57,7 @@ management:
       enabled: false               # the cache is optional
 
 casebase:
+  secret-key: ${CASEBASE_SECRET_KEY:${CASEBASE_API_KEY:}}   # encrypts the key of the GitHub App
   cache:
     enabled: ${CASEBASE_CACHE_ENABLED:true}
   kafka:

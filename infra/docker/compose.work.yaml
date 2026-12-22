@@ -98,6 +98,7 @@ services:
       args:
         MODULE: knowledge/knowledge-api
     environment:
+      CASEBASE_SECRET_KEY: ${CASEBASE_SECRET_KEY:-${CASEBASE_API_KEY}}   # encrypts the key of the GitHub App
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}   # for example -Xmx256m, when Docker has little memory
       CASEBASE_API_KEY: ${CASEBASE_API_KEY:?set CASEBASE_API_KEY in .env.work}
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS:?list the company terms to redact in .env.work}
@@ -134,6 +135,7 @@ services:
       args:
         MODULE: knowledge/knowledge-worker
     environment:
+      CASEBASE_SECRET_KEY: ${CASEBASE_SECRET_KEY:-${CASEBASE_API_KEY}}   # encrypts the key of the GitHub App
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}   # for example -Xmx256m, when Docker has little memory
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS}
       DB_HOST: db

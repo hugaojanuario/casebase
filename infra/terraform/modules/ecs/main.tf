@@ -25,7 +25,7 @@ locals {
     knowledge-worker = {
       port    = 8081
       env     = local.knowledge_env
-      secrets = { DB_PASSWORD = "${var.database.secret_arn}:password::" }
+      secrets = merge(local.api_key, { DB_PASSWORD = "${var.database.secret_arn}:password::" })
     }
     triage-service = {
       port = 8082
