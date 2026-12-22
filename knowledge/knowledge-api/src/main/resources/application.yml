@@ -43,6 +43,8 @@ springdoc:
     path: /swagger-ui.html
 
 casebase:
+  outbox:
+    interval: 500ms
   security:
     enabled: ${CASEBASE_SECURITY_ENABLED:true}
     api-key: ${CASEBASE_API_KEY:}
