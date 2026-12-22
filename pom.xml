@@ -18,8 +18,10 @@
 	<description>Support memory with AI: knowledge base, MCP server and ticket triage</description>
 
 	<modules>
+		<module>libs/event-contracts</module>
 		<module>knowledge/knowledge-core</module>
 		<module>knowledge/knowledge-api</module>
+		<module>knowledge/knowledge-worker</module>
 		<module>tools/github-importer</module>
 		<module>tools/eval-runner</module>
 	</modules>
