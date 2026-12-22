@@ -10,37 +10,29 @@ permissions:
 env:
   CASEBASE_API_KEY: ci
   CASES: data/cases/keycloak.jsonl,data/cases/ng-zorro-antd.jsonl,data/cases/opensourcepos.jsonl,data/cases/glpi.jsonl
+  # The dates that split eval/datasets/triage-v1.jsonl: nothing solved after them enters the base.
+  SOLVED_BEFORE: keycloak=2026-11-24 ng-zorro-antd=2024-08-17 opensourcepos=2026-09-23 glpi=2026-07-21
 
 jobs:
   index:
     name: Base with the old issues
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
 
-      # The same dates that split eval/datasets/triage-v1.jsonl: nothing solved after them enters the base.
       - uses: ./.github/actions/knowledge-base
         with:
           corpus: eval/datasets/triage-v1-corpus.txt
-          solved-before: keycloak=2026-11-24 ng-zorro-antd=2024-08-17 opensourcepos=2026-09-23 glpi=2026-07-21
+          solved-before: ${{ env.SOLVED_BEFORE }}
           code-map: true
           github-token: ${{ github.token }}
 
-      - name: Save the base
+      - name: Check that no test issue is in the base
         run: |
-          leaked=$(docker exec pgvector-db psql -U casebase -Atc "select external_ref from knowledge.cases" \
-            | grep -cFxf <(jq -r .externalRef eval/datasets/triage-v1.jsonl) || true)
-          [ "$leaked" = 0 ] || { echo "$leaked test issues are in the base"; exit 1; }
-          docker exec pgvector-db pg_dump -U casebase -Fc --exclude-schema=triage casebase > data/base.dump
-
-      - uses: actions/upload-artifact@v5
-        with:
-          name: base
-          path: |
-            data/base.dump
-            data/cases/*.jsonl
-          retention-days: 7
+          docker exec pgvector-db psql -U casebase -Atc "select external_ref from knowledge.cases" > data/base.txt
+          wc -l data/base.txt
+          ! jq -r .externalRef eval/datasets/triage-v1.jsonl | grep -Fxf data/base.txt
 
       - name: Service logs
         if: failure()
@@ -49,7 +41,7 @@ jobs:
   triage:
     name: ${{ matrix.name }}
     needs: index
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
@@ -62,42 +54,25 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/knowledge-base
         with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
+          corpus: eval/datasets/triage-v1-corpus.txt
+          solved-before: ${{ env.SOLVED_BEFORE }}
+          code-map: true
+          github-token: ${{ github.token }}
 
-      - run: ./mvnw -B -q -ntp package -DskipTests
-
-      - uses: actions/download-artifact@v5
-        with:
-          name: base
-          path: data
-
-      - uses: ./.github/actions/ollama
-        with:
-          models: bge-m3 qwen2.5:3b llama3.2:3b
-
-      - name: Start the services
+      - name: Start triage-service
         env:
           CASEBASE_CACHE_ENABLED: 'false'
-          CASEBASE_OUTBOX_ENABLED: 'false'
-          SPRING_KAFKA_ADMIN_AUTO_CREATE: 'false'
-          SPRING_KAFKA_LISTENER_AUTO_STARTUP: 'false'
           CHAT_PROVIDER: ${{ matrix.provider }}
           CHAT_MODEL: ${{ matrix.model }}
           PROMPT_VERSION: ${{ matrix.prompt }}
           LLM_TIMEOUT: 900s
         run: |
-          docker compose -f infra/docker/compose.yaml up -d --wait db
-          docker exec -i pgvector-db pg_restore -U casebase -d casebase < data/base.dump
-          docker compose -f infra/docker/compose.yaml run --rm db-roles
-          java -jar knowledge/knowledge-api/target/knowledge-api-*.jar > api.log 2>&1 &
+          docker exec ollama ollama pull qwen2.5:3b
+          docker exec ollama ollama pull llama3.2:3b
           java -jar triage/triage-service/target/triage-service-*.jar > triage.log 2>&1 &
-          for port in 8080 8082; do
-            curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:$port/actuator/health
-          done
+          curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8082/actuator/health
 
       - name: Triage
         env:
@@ -112,6 +87,7 @@ jobs:
         if: matrix.judge
         env:
           JUDGE_MODEL: ${{ matrix.judge }}
+          SPRING_HTTP_CLIENTS_READ_TIMEOUT: 35m
         run: |
           java -jar tools/eval-runner/target/eval-runner-*.jar judge --answers=data/answers/${{ matrix.name }}.jsonl \
             --cases="$CASES" --variant="${{ matrix.name }}" --scores=data/scores/${{ matrix.name }}.jsonl --out=data/reports/judge
