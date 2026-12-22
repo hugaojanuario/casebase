@@ -26,10 +26,12 @@ public class KnowledgeMcpPrompts {
             required = true) String ticket) {
         return """
             Investigate the support ticket below.
-            1. Call search_similar_cases with the symptom and read the promising ones with get_case.
-            2. Look for the same cause in the code before proposing anything. A similar case is a hint, not proof.
-            3. Show the root cause with evidence, then the smallest fix.
-            4. When I confirm that it is solved, offer to save it with register_case.
+            1. Call get_ticket_context when it is available. If it is not, call search_similar_cases with the symptom \
+            and read the promising ones with get_case.
+            2. When you do not know where the code lives, call search_code.
+            3. Look for the same cause in the code before proposing anything. A similar case is a hint, not proof.
+            4. Show the root cause with evidence, then the smallest fix.
+            5. When I confirm that it is solved, offer to save it with register_case.
 
             Ticket:
             %s""".formatted(ticket);

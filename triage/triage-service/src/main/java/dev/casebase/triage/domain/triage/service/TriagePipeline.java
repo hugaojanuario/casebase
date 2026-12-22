@@ -10,6 +10,7 @@ import java.util.Set;
 import dev.casebase.triage.domain.triage.SimilarCase;
 import dev.casebase.triage.domain.triage.SuspectFile;
 import dev.casebase.triage.domain.triage.TriageResult;
+import dev.casebase.triage.domain.triage.dtos.TicketContextDto;
 import dev.casebase.triage.domain.triage.enums.Stack;
 import dev.casebase.triage.infra.knowledge.CaseDetail;
 import dev.casebase.triage.infra.knowledge.CaseHit;
@@ -32,6 +33,7 @@ public class TriagePipeline {
     private static final int CASES_IN_PROMPT = 3;
     private static final int CANDIDATE_FILES = 15;
     private static final int SUSPECT_FILES = 5;
+    private static final int CONTEXT_FILES = 10;
 
     private final KnowledgeClient knowledge;
     private final StackClassifier classifier;
@@ -50,6 +52,14 @@ public class TriagePipeline {
         this.llmProperties = llmProperties;
     }
 
+    /** What an assistant that reasons on its own needs: the evidence, without asking the model of this server. */
+    public TicketContextDto evidence(String ticket, String repo) {
+        Context context = context(ticket, repo);
+        List<SimilarCase> others = similar(context.cases().stream().skip(context.details().size()).toList());
+        return new TicketContextDto(context.stack(), context.details(), others,
+            context.files().stream().limit(CONTEXT_FILES).toList());
+    }
+
     private record Context(Stack stack, List<CaseHit> cases, List<CaseDetail> details, List<SuspectFile> files) {
     }
 
@@ -57,8 +67,7 @@ public class TriagePipeline {
         long start = System.nanoTime();
         Context context = context(ticket, repo);
         LlmAnswer<Diagnosis> answer = diagnose(ticket, context);
-        List<SimilarCase> similar = context.cases().stream()
-            .map(c -> new SimilarCase(c.id(), c.externalRef(), c.title(), c.score())).toList();
+        List<SimilarCase> similar = similar(context.cases());
         if (answer == null) {
             return new TriageResult(context.stack(), similar, top(context.files(), List.of()), null, null, true, false,
                 llm.model(), prompts.version(), 0, 0, millisSince(start), BigDecimal.ZERO);
@@ -82,6 +91,10 @@ public class TriagePipeline {
         } catch (RuntimeException e) {
             throw new KnowledgeUnavailableException(e);
         }
+    }
+
+    private static List<SimilarCase> similar(List<CaseHit> cases) {
+        return cases.stream().map(c -> new SimilarCase(c.id(), c.externalRef(), c.title(), c.score())).toList();
     }
 
     /** Null when the model is off or failing: the search results are still worth returning. */

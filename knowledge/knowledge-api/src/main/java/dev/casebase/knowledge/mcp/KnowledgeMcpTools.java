@@ -3,6 +3,7 @@ package dev.casebase.knowledge.mcp;
 import java.util.List;
 import java.util.UUID;
 
+import dev.casebase.knowledge.domain.codefile.dtos.CodeSearchResultDto;
 import dev.casebase.knowledge.domain.module.dtos.ModuleContextDto;
 import dev.casebase.knowledge.domain.module.service.ModuleContextService;
 import dev.casebase.knowledge.domain.savedquery.dtos.SavedQueryResponseDto;
@@ -10,6 +11,7 @@ import dev.casebase.knowledge.domain.savedquery.service.SavedQueryService;
 import dev.casebase.knowledge.domain.search.dtos.CaseSearchResultDto;
 import dev.casebase.knowledge.domain.search.enums.SearchMode;
 import dev.casebase.knowledge.domain.search.service.CaseSearchService;
+import dev.casebase.knowledge.domain.search.service.CodeSearchService;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseResponseDto;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseSummaryDto;
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
@@ -31,14 +33,16 @@ public class KnowledgeMcpTools {
     private static final int MAX_LIMIT = 20;
 
     private final CaseSearchService search;
+    private final CodeSearchService code;
     private final SupportCaseService cases;
     private final ModuleContextService modules;
     private final TableSchemaService schemas;
     private final SavedQueryService queries;
 
-    public KnowledgeMcpTools(CaseSearchService search, SupportCaseService cases, ModuleContextService modules,
-            TableSchemaService schemas, SavedQueryService queries) {
+    public KnowledgeMcpTools(CaseSearchService search, CodeSearchService code, SupportCaseService cases,
+            ModuleContextService modules, TableSchemaService schemas, SavedQueryService queries) {
         this.search = search;
+        this.code = code;
         this.cases = cases;
         this.modules = modules;
         this.schemas = schemas;
@@ -69,6 +73,21 @@ public class KnowledgeMcpTools {
         } catch (IllegalArgumentException e) {
             throw new BusinessRuleException("id must be a UUID returned by search_similar_cases.");
         }
+    }
+
+    @McpTool(name = "search_code", description = """
+        Find the source files most related to a description, in every repository the server knows. Call this when you \
+        do not know which repository or file handles something. It matches paths, class and method names and doc \
+        comments, not the whole source, so open the file before concluding anything.""",
+        annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
+    public List<CodeSearchResultDto> searchCode(
+            @McpToolParam(description = "What the code does, or class, method and table names. Identifiers are in the "
+                + "language of the code, so try English too.") String query,
+            @McpToolParam(description = "Only this repository, as owner/name. Leave out to search all of them.",
+                required = false) String repo,
+            @McpToolParam(description = "Maximum results, 1 to 20. Default 5.", required = false) Integer limit) {
+        return code.search(required(query, "query"), repo == null || repo.isBlank() ? null : repo.strip(),
+            SearchMode.HYBRID, limit(limit));
     }
 
     @McpTool(name = "get_module_context", description = """
