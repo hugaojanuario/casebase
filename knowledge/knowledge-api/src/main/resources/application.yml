@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: knowledge-api
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:casebase}
+    username: ${DB_USER:casebase}
+    password: ${DB_PASSWORD:casebase}
+    hikari:
+      connection-init-sql: SET search_path TO knowledge, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: knowledge
+  flyway:
+    schemas: knowledge
+    default-schema: knowledge
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+casebase:
+  redaction:
+    terms: ${CASEBASE_REDACTION_TERMS:}
+  storage:
+    path: ${CASEBASE_STORAGE_PATH:data/storage}
