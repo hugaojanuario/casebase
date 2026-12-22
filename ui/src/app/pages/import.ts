@@ -39,7 +39,7 @@ type Kind = 'cases' | 'documents';
         {{ results().length }} of {{ total() }} files, {{ failed().length }} with errors
         @if (running()) { <progress [max]="total()" [value]="results().length"></progress> }
       </p>
-      <ul>@for (r of failed(); track r.path) { <li><code>{{ r.path }}</code> <span class="error">{{ r.error }}</span></li> }</ul>
+      <ul>@for (r of failed(); track r.path) { <li><code>{{ r.path }}</code>: <span class="error">{{ r.error }}</span></li> }</ul>
     }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     <h2>Last cases</h2>
