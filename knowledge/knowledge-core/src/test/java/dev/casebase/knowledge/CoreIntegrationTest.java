@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Import;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(properties = {"spring.config.import=classpath:knowledge-core.yml", "spring.ai.model.embedding=none",
-    "spring.kafka.admin.auto-create=false", "casebase.storage.path=target/test-storage"})
+    "spring.kafka.admin.auto-create=false", "casebase.cache.enabled=false", "casebase.storage.path=target/test-storage"})
 @Import(KnowledgeTestConfiguration.class)
 public @interface CoreIntegrationTest {
 }

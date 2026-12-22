@@ -9,7 +9,7 @@ import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
 import dev.casebase.knowledge.domain.supportcase.service.CaseMarkdownParser;
 import dev.casebase.knowledge.domain.tableschema.enums.DatabaseKind;
-import dev.casebase.knowledge.infra.exception.BusinessRuleException;
+import dev.casebase.commons.exception.BusinessRuleException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

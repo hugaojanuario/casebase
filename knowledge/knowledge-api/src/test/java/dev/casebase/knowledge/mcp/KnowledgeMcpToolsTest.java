@@ -7,7 +7,7 @@ import java.net.http.HttpRequest;
 import java.util.Map;
 
 import dev.casebase.knowledge.IntegrationTest;
-import dev.casebase.knowledge.infra.security.ApiKeyFilter;
+import dev.casebase.commons.security.ApiKeyFilter;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;

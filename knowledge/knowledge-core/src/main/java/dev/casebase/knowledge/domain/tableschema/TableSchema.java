@@ -3,7 +3,7 @@ package dev.casebase.knowledge.domain.tableschema;
 import java.util.List;
 
 import dev.casebase.knowledge.domain.tableschema.enums.DatabaseKind;
-import dev.casebase.knowledge.infra.BaseEntity;
+import dev.casebase.commons.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

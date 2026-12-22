@@ -6,7 +6,7 @@ import dev.casebase.knowledge.domain.savedquery.dtos.SavedQueryRequestDto;
 import dev.casebase.knowledge.domain.savedquery.dtos.SavedQueryResponseDto;
 import dev.casebase.knowledge.domain.savedquery.service.SavedQueryService;
 import dev.casebase.knowledge.domain.tableschema.enums.DatabaseKind;
-import dev.casebase.knowledge.infra.util.PageDto;
+import dev.casebase.commons.dto.PageDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -12,7 +12,7 @@ import dev.casebase.knowledge.domain.codefile.CodeFile;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto.CodeFileDto;
 import dev.casebase.knowledge.domain.codefile.repository.CodeFileRepository;
-import dev.casebase.knowledge.infra.redaction.Redactor;
+import dev.casebase.commons.redaction.Redactor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

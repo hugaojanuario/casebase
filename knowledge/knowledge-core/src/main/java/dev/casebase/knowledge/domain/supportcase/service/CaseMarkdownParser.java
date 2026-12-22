@@ -18,7 +18,7 @@ import dev.casebase.knowledge.domain.supportcase.dtos.CaseQueryDto;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
 import dev.casebase.knowledge.domain.tableschema.enums.DatabaseKind;
-import dev.casebase.knowledge.infra.exception.BusinessRuleException;
+import dev.casebase.commons.exception.BusinessRuleException;
 import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;

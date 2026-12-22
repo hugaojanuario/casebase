@@ -7,7 +7,7 @@ import dev.casebase.knowledge.domain.system.SupportSystem;
 import dev.casebase.knowledge.domain.system.dtos.SystemRequestDto;
 import dev.casebase.knowledge.domain.system.dtos.SystemResponseDto;
 import dev.casebase.knowledge.domain.system.service.SupportSystemService;
-import dev.casebase.knowledge.infra.util.PageDto;
+import dev.casebase.commons.dto.PageDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

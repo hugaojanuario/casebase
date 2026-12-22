@@ -16,7 +16,7 @@ import dev.casebase.knowledge.domain.supportcase.dtos.CaseSummaryDto;
 import dev.casebase.knowledge.domain.supportcase.enums.CaseSource;
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
 import dev.casebase.knowledge.domain.supportcase.service.SupportCaseService;
-import dev.casebase.knowledge.infra.util.PageDto;
+import dev.casebase.commons.dto.PageDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

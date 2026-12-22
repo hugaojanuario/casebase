@@ -4,7 +4,7 @@ import java.util.List;
 
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
 import dev.casebase.knowledge.domain.system.SupportSystem;
-import dev.casebase.knowledge.infra.BaseEntity;
+import dev.casebase.commons.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

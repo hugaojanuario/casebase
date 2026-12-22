@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.casebase.knowledge.domain.chunk.ChunkDraft;
-import dev.casebase.knowledge.infra.BaseEntity;
+import dev.casebase.commons.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

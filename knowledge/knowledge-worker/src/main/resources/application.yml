@@ -19,10 +19,3 @@ management:
     web:
       exposure:
         include: health,info
-
-casebase:
-  worker:
-    retry:
-      attempts: 4
-      initial-interval: 1s
-      max-interval: 30s

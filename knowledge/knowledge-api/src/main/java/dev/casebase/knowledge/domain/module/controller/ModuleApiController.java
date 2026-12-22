@@ -5,7 +5,7 @@ import java.util.UUID;
 import dev.casebase.knowledge.domain.module.dtos.ModuleRequestDto;
 import dev.casebase.knowledge.domain.module.dtos.ModuleResponseDto;
 import dev.casebase.knowledge.domain.module.service.SystemModuleService;
-import dev.casebase.knowledge.infra.util.PageDto;
+import dev.casebase.commons.dto.PageDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
