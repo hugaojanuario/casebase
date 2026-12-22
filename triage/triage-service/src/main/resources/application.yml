@@ -43,6 +43,8 @@ spring:
     clients:
       connect-timeout: 5s
       read-timeout: ${LLM_TIMEOUT:120s}
+      imperative:
+        factory: jdk               # Apache HttpClient, brought by the AWS SDK, repeats 503 on its own
   ai:
     retry:
       max-attempts: 1              # Resilience4j owns the retries

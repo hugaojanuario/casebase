@@ -23,7 +23,7 @@ public class KnowledgeClient {
 
     public KnowledgeClient(RestClient.Builder builder, KnowledgeProperties properties) {
         this.http = builder.baseUrl(properties.url()).defaultHeader("X-API-Key", properties.apiKey())
-            .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(HttpClientSettings.defaults()
+            .requestFactory(ClientHttpRequestFactoryBuilder.jdk().build(HttpClientSettings.defaults()
                 .withConnectTimeout(properties.timeout()).withReadTimeout(properties.timeout())))
             .build();
     }
