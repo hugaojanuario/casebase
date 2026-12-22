@@ -9,6 +9,8 @@ import dev.casebase.knowledge.domain.chunk.enums.SourceType;
 import dev.casebase.knowledge.domain.chunk.repository.ChunkRepository;
 import dev.casebase.knowledge.domain.codefile.CodeFile;
 import dev.casebase.knowledge.domain.codefile.repository.CodeFileRepository;
+import dev.casebase.knowledge.domain.document.Document;
+import dev.casebase.knowledge.domain.document.repository.DocumentRepository;
 import dev.casebase.knowledge.domain.supportcase.SupportCase;
 import dev.casebase.knowledge.domain.supportcase.repository.SupportCaseRepository;
 import dev.casebase.knowledge.infra.embedding.EmbeddingClient;
@@ -26,16 +28,21 @@ public class IndexingService {
     private final SupportCaseRepository cases;
     private final CodeFileRepository files;
     private final ChunkRepository chunks;
+    private final DocumentRepository documents;
     private final CaseChunker chunker;
+    private final DocumentChunker documentChunker;
     private final EmbeddingClient embeddings;
     private final TransactionTemplate transaction;
 
-    public IndexingService(SupportCaseRepository cases, CodeFileRepository files, ChunkRepository chunks,
-            CaseChunker chunker, EmbeddingClient embeddings, PlatformTransactionManager transactionManager) {
+    public IndexingService(SupportCaseRepository cases, CodeFileRepository files, DocumentRepository documents,
+            ChunkRepository chunks, CaseChunker chunker, DocumentChunker documentChunker, EmbeddingClient embeddings,
+            PlatformTransactionManager transactionManager) {
         this.cases = cases;
         this.files = files;
         this.chunks = chunks;
+        this.documents = documents;
         this.chunker = chunker;
+        this.documentChunker = documentChunker;
         this.embeddings = embeddings;
         this.transaction = new TransactionTemplate(transactionManager);
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -53,6 +60,22 @@ public class IndexingService {
             if (cases.markIndexed(caseId, seen) == 1) {
                 chunks.delete(SourceType.CASE, List.of(caseId));
                 chunks.insert(SourceType.CASE, drafts, vectors, embeddings.model());
+            }
+        });
+    }
+
+    /** A document edited meanwhile is skipped, because the newer version has its own event. */
+    public void indexDocument(UUID documentId) {
+        Document d = transaction.execute(tx -> documents.findById(documentId).orElse(null));
+        if (d == null) {
+            return;
+        }
+        List<ChunkDraft> drafts = documentChunker.chunk(d);
+        List<float[]> vectors = embed(drafts);
+        transaction.executeWithoutResult(tx -> {
+            if (documents.existsByIdAndUpdatedAt(documentId, d.getUpdatedAt())) {
+                chunks.delete(SourceType.DOCUMENT, List.of(documentId));
+                chunks.insert(SourceType.DOCUMENT, drafts, vectors, embeddings.model());
             }
         });
     }
