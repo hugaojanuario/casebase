@@ -33,11 +33,19 @@
 		<spring-ai.version>2.1.1</spring-ai.version>
 		<springdoc.version>3.3.0</springdoc.version>
 		<resilience4j.version>2.4.0</resilience4j.version>
+		<awssdk.version>2.61.5</awssdk.version>
 		<archunit.version>1.5.1</archunit.version>
 	</properties>
 
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${awssdk.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<dependency>
 				<groupId>org.springframework.ai</groupId>
 				<artifactId>spring-ai-bom</artifactId>

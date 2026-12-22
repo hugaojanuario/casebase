@@ -8,7 +8,8 @@ import org.testcontainers.kafka.KafkaContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class KafkaTestConfiguration {
 
-    public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka-native:4.2.0");
+    public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka-native:4.2.0")
+            .withStartupAttempts(3);
 
     @Bean
     @ServiceConnection

@@ -66,4 +66,6 @@ casebase:
   redaction:
     terms: ${CASEBASE_REDACTION_TERMS:}
   storage:
+    type: ${CASEBASE_STORAGE_TYPE:local}    # local or s3
+    bucket: ${CASEBASE_STORAGE_BUCKET:}
     path: ${CASEBASE_STORAGE_PATH:data/storage}

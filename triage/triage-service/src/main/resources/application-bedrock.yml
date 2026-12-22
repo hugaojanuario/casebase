@@ -1,0 +1,21 @@
+spring:
+  ai:
+    model:
+      chat: bedrock-converse
+    bedrock:
+      aws:
+        region: ${AWS_REGION:us-east-1}
+        timeout: ${LLM_TIMEOUT:60s}
+      converse:
+        chat:
+          model: ${BEDROCK_CHAT_MODEL}
+          temperature: 0
+          max-tokens: 600
+
+casebase:
+  llm:
+    model: ${BEDROCK_CHAT_MODEL}
+    prices:
+      - model: ${BEDROCK_CHAT_MODEL}
+        input: ${BEDROCK_INPUT_PRICE:0}      # US dollars per million tokens, from the Bedrock price page
+        output: ${BEDROCK_OUTPUT_PRICE:0}
