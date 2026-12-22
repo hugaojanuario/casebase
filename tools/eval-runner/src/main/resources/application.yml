@@ -10,8 +10,20 @@ spring:
     clients:
       connect-timeout: 10s
       read-timeout: 5m
+  ai:
+    model:
+      chat: ollama
+      embedding: none
+    ollama:
+      base-url: ${OLLAMA_URL:http://localhost:11434}
+      chat:
+        model: ${JUDGE_MODEL:llama3.2:3b}
+        temperature: 0
+        seed: 7
+        num-ctx: 8192
 
 eval:
+  judge-model: ${JUDGE_MODEL:llama3.2:3b}
   knowledge-url: ${KNOWLEDGE_URL:http://localhost:8080}
   triage-url: ${TRIAGE_URL:http://localhost:8082}
   api-key: ${CASEBASE_API_KEY:}

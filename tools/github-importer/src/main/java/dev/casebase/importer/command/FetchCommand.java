@@ -40,7 +40,7 @@ public class FetchCommand implements Command {
 
     @Override
     public String usage() {
-        return "--repo=owner/name --stack=java --out=data/cases/name.jsonl [--max=500]";
+        return "--repo=owner/name --stack=java --out=data/cases/name.jsonl [--max=500] [--only=refs.txt]";
     }
 
     @Override
@@ -49,6 +49,10 @@ public class FetchCommand implements Command {
         String stack = Command.required(args, "stack");
         Path out = Path.of(Command.required(args, "out"));
         int max = Integer.parseInt(Command.optional(args, "max", "500"));
+        String only = Command.optional(args, "only", null);
+        Set<String> wanted = only == null ? null : new HashSet<>(Files.readAllLines(Path.of(only)).stream()
+            .filter(r -> r.startsWith(repo + "#")).toList());
+        int target = wanted == null ? max : wanted.size();
 
         Files.createDirectories(out.toAbsolutePath().getParent());
         Set<String> seen = new HashSet<>();
@@ -59,7 +63,8 @@ public class FetchCommand implements Command {
                 page = github.mergedPullRequests(repo, cursor).data().repository().pullRequests();
                 for (PullRequest pr : page.nodes()) {
                     for (ImportedCase c : mapper.map(repo, stack, pr)) {
-                        if (seen.size() < max && seen.add(c.externalRef())) {
+                        if (seen.size() < target && (wanted == null || wanted.contains(c.externalRef()))
+                                && seen.add(c.externalRef())) {
                             writer.write(json.writeValueAsString(c));
                             writer.newLine();
                         }
@@ -67,7 +72,7 @@ public class FetchCommand implements Command {
                 }
                 cursor = page.pageInfo().endCursor();
                 log.info("{}: {} cases", repo, seen.size());
-            } while (page.pageInfo().hasNextPage() && seen.size() < max);
+            } while (page.pageInfo().hasNextPage() && seen.size() < target);
         }
     }
 }
