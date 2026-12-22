@@ -445,7 +445,7 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 - [x] Métricas objetivas: acurácia da stack, hit@5 de arquivos (o arquivo alterado de verdade está entre os 5 sugeridos?) e MRR
 - [ ] LLM-as-judge para a causa provável: rubrica de 1 a 5, juiz diferente do modelo avaliado, validado contra 20 notas dadas por você
 - [x] `tools/eval-runner` gera relatório JSON + Markdown em `eval/reports/`
-- [ ] CI roda só as métricas de busca (sem LLM) em PR que mexe em busca ou prompt, e falha se cair mais que X%. A avaliação completa roda manual e o relatório é commitado
+- [x] CI roda só as métricas de busca (sem LLM) em PR que mexe em busca ou prompt, e falha se cair mais que X%. A avaliação completa roda manual e o relatório é commitado
 - [ ] Comparar prompt v1 vs v2 e modelo A vs B
 
 **Você aprende:** avaliação de RAG e LLM, regressão de qualidade em CI.
@@ -490,7 +490,7 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 
 ### Etapa 9 — Performance e portfólio (~1 semana)
 
-- [ ] k6: cenários de busca, tool MCP e triagem, medindo p50, p95, p99 e vazão (local e AWS)
+- [x] k6: cenários de busca, tool MCP e triagem, medindo p50, p95, p99 e vazão (medido no GitHub Actions; falta na AWS)
 - [x] Achar e corrigir um gargalo, com antes e depois (achado com `EXPLAIN ANALYZE`, porque o Datadog ainda não foi ligado)
 - [ ] README final: problema, GIF da demo, diagrama, como rodar com um comando, números, links dos ADRs e limitações conhecidas
 - [ ] Post no LinkedIn contando o problema real e os números
