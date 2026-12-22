@@ -1,0 +1,3 @@
+### Publish one event per case and per repository. Use after changing the embedding model
+POST {{baseUrl}}/admin/reindex
+X-API-Key: {{apiKey}}

@@ -10,6 +10,12 @@ spring:
     clients:
       connect-timeout: 10s
       read-timeout: 60s
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        max.block.ms: 10000
 
 importer:
   github-url: https://api.github.com

@@ -6,10 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.casebase.events.RepoUpdated;
 import dev.casebase.importer.codemap.SourceFile;
 import dev.casebase.importer.codemap.SymbolExtractor;
 import dev.casebase.importer.github.GithubClient;
 import dev.casebase.importer.knowledge.KnowledgeClient;
+import dev.casebase.importer.messaging.EventPublisher;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
@@ -29,11 +31,14 @@ public class CodeMapCommand implements Command {
     private final GithubClient github;
     private final KnowledgeClient knowledge;
     private final SymbolExtractor extractor;
+    private final EventPublisher events;
 
-    public CodeMapCommand(GithubClient github, KnowledgeClient knowledge, SymbolExtractor extractor) {
+    public CodeMapCommand(GithubClient github, KnowledgeClient knowledge, SymbolExtractor extractor,
+            EventPublisher events) {
         this.github = github;
         this.knowledge = knowledge;
         this.extractor = extractor;
+        this.events = events;
     }
 
     @Override
@@ -55,6 +60,7 @@ public class CodeMapCommand implements Command {
             knowledge.saveCodeFiles(repo, files.subList(i, Math.min(i + BATCH, files.size())));
             log.info("{}: {} of {} files", repo, Math.min(i + BATCH, files.size()), files.size());
         }
+        events.publish(new RepoUpdated(repo));
     }
 
     List<SourceFile> read(InputStream body) throws IOException {

@@ -2,7 +2,6 @@ package dev.casebase.knowledge.domain.codefile.controller;
 
 import java.util.List;
 
-import dev.casebase.knowledge.domain.chunk.service.IndexingService;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeSearchResultDto;
 import dev.casebase.knowledge.domain.codefile.service.CodeFileService;
@@ -30,20 +29,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class CodeFileApiController {
 
     private final CodeFileService service;
-    private final IndexingService indexing;
     private final CodeSearchService search;
 
-    public CodeFileApiController(CodeFileService service, IndexingService indexing, CodeSearchService search) {
+    public CodeFileApiController(CodeFileService service, CodeSearchService search) {
         this.service = service;
-        this.indexing = indexing;
         this.search = search;
     }
 
     @PutMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Save a batch of files of a repository")
+    @Operation(summary = "Save a batch of files; they are indexed when repo.updated arrives")
     void save(@Valid @RequestBody CodeFileBatchDto batch) {
-        indexing.indexCodeFiles(service.save(batch));
+        service.save(batch);
     }
 
     @DeleteMapping

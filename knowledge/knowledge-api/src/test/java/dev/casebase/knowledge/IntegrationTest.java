@@ -16,6 +16,6 @@ import org.springframework.test.context.TestPropertySource;
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @TestPropertySource(properties = {"casebase.storage.path=target/test-storage", "casebase.redaction.terms=Acme",
-    "spring.ai.model.embedding=none", "casebase.security.api-key=" + TestcontainersConfiguration.API_KEY})
+    "casebase.outbox.enabled=false", "spring.kafka.admin.auto-create=false", "spring.ai.model.embedding=none", "casebase.security.api-key=" + TestcontainersConfiguration.API_KEY})
 public @interface IntegrationTest {
 }

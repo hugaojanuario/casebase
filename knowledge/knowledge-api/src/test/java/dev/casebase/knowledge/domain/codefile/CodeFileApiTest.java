@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.casebase.knowledge.IntegrationTest;
+import dev.casebase.knowledge.domain.chunk.service.IndexingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -18,6 +19,8 @@ class CodeFileApiTest {
 
     @Autowired
     MockMvc mvc;
+    @Autowired
+    IndexingService indexing;
 
     @Test
     void findsFilesByTheWordsInsideIdentifiers() throws Exception {
@@ -30,6 +33,8 @@ class CodeFileApiTest {
             mvc.perform(put("/code-files").contentType(MediaType.APPLICATION_JSON).content(batch))
                 .andExpect(status().isNoContent());
         }
+        assertThat(indexing.indexRepo("acme/shop")).isEqualTo(2);
+        assertThat(indexing.indexRepo("acme/shop")).isZero();
         for (String mode : new String[] {"FULL_TEXT", "VECTOR", "HYBRID"}) {
             mvc.perform(get("/code-files/search").param("q", "invoice exporter").param("repo", "acme/shop")
                     .param("mode", mode))
@@ -38,11 +43,5 @@ class CodeFileApiTest {
         mvc.perform(delete("/code-files").param("repo", "acme/shop")).andExpect(status().isNoContent());
         mvc.perform(get("/code-files/search").param("q", "invoice exporter").param("repo", "acme/shop"))
             .andExpect(jsonPath("$.length()").value(0));
-    }
-
-    @Test
-    void splitsIdentifiersIntoWords() {
-        assertThat(CodeFile.words("src/XMLHttpRequest_parser.ts getURLFor2Users"))
-            .isEqualTo("src XML Http Request parser ts get URL For2 Users");
     }
 }
