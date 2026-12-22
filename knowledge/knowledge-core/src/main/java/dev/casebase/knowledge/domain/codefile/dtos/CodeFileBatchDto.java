@@ -11,6 +11,6 @@ public record CodeFileBatchDto(@NotBlank @Size(max = 200) String repo,
         @NotEmpty @Size(max = 500) List<@Valid CodeFileDto> files) {
 
     public record CodeFileDto(@NotBlank @Size(max = 1000) String path, @NotBlank @Size(max = 30) String language,
-            List<String> symbols, String summary) {
+            List<String> symbols, String summary, String content) {
     }
 }

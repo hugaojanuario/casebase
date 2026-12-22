@@ -16,6 +16,9 @@ public interface CodeFileRepository extends JpaRepository<CodeFile, UUID> {
     @Query("select f.id from CodeFile f where f.repo = :repo")
     List<UUID> findIds(String repo);
 
+    @Query("select f.id as id, f.path as path from CodeFile f where f.repo = :repo")
+    List<CodeFilePath> findPaths(String repo);
+
     @Query("select distinct f.repo from CodeFile f order by f.repo")
     List<String> findRepos();
 

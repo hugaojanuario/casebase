@@ -1,9 +1,11 @@
 package dev.casebase.knowledge.domain.document.service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import dev.casebase.commons.exception.BusinessRuleException;
 import dev.casebase.commons.exception.NotFoundException;
@@ -13,6 +15,7 @@ import dev.casebase.events.DocumentRegistered;
 import dev.casebase.knowledge.domain.chunk.enums.SourceType;
 import dev.casebase.knowledge.domain.chunk.repository.ChunkRepository;
 import dev.casebase.knowledge.domain.document.Document;
+import dev.casebase.knowledge.domain.document.repository.DocumentPath;
 import dev.casebase.knowledge.domain.document.repository.DocumentRepository;
 import dev.casebase.knowledge.infra.messaging.OutboxRepository;
 import org.springframework.data.domain.Page;
@@ -85,6 +88,18 @@ public class DocumentService {
     public void delete(List<UUID> ids) {
         chunks.delete(SourceType.DOCUMENT, ids);
         documents.deleteAllByIdInBatch(ids);
+    }
+
+    @Transactional
+    public void deleteRepo(String repo) {
+        delete(documents.findIds(repo));
+    }
+
+    /** Removes what no longer exists in the repository. */
+    @Transactional
+    public void keepOnly(String repo, Set<String> paths) {
+        Set<String> kept = paths.stream().map(redactor::redact).collect(Collectors.toSet());
+        delete(documents.findPaths(repo).stream().filter(d -> !kept.contains(d.getPath())).map(DocumentPath::getId).toList());
     }
 
     private static String title(String content, String path) {

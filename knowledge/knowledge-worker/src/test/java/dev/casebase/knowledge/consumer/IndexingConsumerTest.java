@@ -134,7 +134,7 @@ class IndexingConsumerTest {
 
     @Test
     void indexesARepository() {
-        files.save(new CodeFileBatchDto("acme/worker", List.of(new CodeFileDto("a/B.java", "java", List.of("B"), null))));
+        files.save(new CodeFileBatchDto("acme/worker", List.of(new CodeFileDto("a/B.java", "java", List.of("B"), null, null))));
         kafka.send(EventType.REPO_UPDATED.topic(), "acme/worker",
             codec.write(EventEnvelope.of(new RepoUpdated("acme/worker")))).join();
 
