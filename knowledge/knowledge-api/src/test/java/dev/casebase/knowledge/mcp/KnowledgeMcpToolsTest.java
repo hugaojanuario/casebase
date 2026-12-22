@@ -4,12 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.http.HttpRequest;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import dev.casebase.knowledge.IntegrationTest;
 import dev.casebase.commons.security.ApiKeyFilter;
+import dev.casebase.knowledge.domain.chunk.service.IndexingService;
+import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto;
+import dev.casebase.knowledge.domain.codefile.dtos.CodeFileBatchDto.CodeFileDto;
+import dev.casebase.knowledge.domain.codefile.service.CodeFileService;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
@@ -25,6 +30,7 @@ import io.modelcontextprotocol.spec.McpSchema.Tool;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 @IntegrationTest
@@ -50,6 +56,10 @@ class KnowledgeMcpToolsTest {
 
     @LocalServerPort
     int port;
+    @Autowired
+    CodeFileService files;
+    @Autowired
+    IndexingService indexing;
 
     McpSyncClient client;
 
@@ -80,7 +90,7 @@ class KnowledgeMcpToolsTest {
     @Test
     void listsEveryToolWithADescription() {
         assertThat(client.listTools().tools()).extracting(Tool::name).containsExactlyInAnyOrder("search_similar_cases",
-            "get_case", "get_module_context", "get_table_schema", "search_saved_queries", "register_case");
+            "get_case", "search_code", "get_module_context", "get_table_schema", "search_saved_queries", "register_case");
         assertThat(client.listTools().tools()).allSatisfy(t -> assertThat(t.description()).hasSizeGreaterThan(80));
     }
 
@@ -91,6 +101,16 @@ class KnowledgeMcpToolsTest {
             .contains("MCP-1");
         assertThat(text(call("get_module_context", Map.of("system", "Portal", "module", "login"))))
             .contains("Zebra token", "SELECT * FROM sessions");
+    }
+
+    @Test
+    void findsCode() {
+        files.save(new CodeFileBatchDto("acme/zoo", List.of(
+            new CodeFileDto("src/GiraffeFeeder.java", "java", List.of("GiraffeFeeder", "feedAll"), null))));
+        indexing.indexRepo("acme/zoo");
+        assertThat(text(call("search_code", Map.of("query", "giraffe feeder")))).contains("acme/zoo", "GiraffeFeeder.java");
+        assertThat(text(call("search_code", Map.of("query", "giraffe feeder", "repo", "acme/other"))))
+            .doesNotContain("GiraffeFeeder.java");
     }
 
     @Test
