@@ -1,0 +1,67 @@
+{
+  "name": "Ticket triage",
+  "dataset": "triage-v1.jsonl",
+  "items": 60,
+  "createdAt": "2026-12-22T12:25:57.939123623Z",
+  "config": {
+    "note": "60 issues opened after the base was closed; GitHub Actions runner without GPU"
+  },
+  "rows": [
+    {
+      "variant": "search only",
+      "metrics": {
+        "stack accuracy": 0.983,
+        "files hit@5": 0.267,
+        "files MRR": 0.172,
+        "degraded": 1.0,
+        "p50 ms": 2874.0,
+        "p95 ms": 3796.0,
+        "input tokens": 0.0,
+        "output tokens": 0.0,
+        "USD per triage": 0.0
+      }
+    },
+    {
+      "variant": "qwen2.5:3b, prompt v1",
+      "metrics": {
+        "stack accuracy": 0.983,
+        "files hit@5": 0.3,
+        "files MRR": 0.196,
+        "degraded": 0.0,
+        "p50 ms": 26653.0,
+        "p95 ms": 43945.0,
+        "input tokens": 1651.0,
+        "output tokens": 152.0,
+        "USD per triage": 0.0
+      }
+    },
+    {
+      "variant": "qwen2.5:3b, prompt v2",
+      "metrics": {
+        "stack accuracy": 0.983,
+        "files hit@5": 0.267,
+        "files MRR": 0.199,
+        "degraded": 0.0,
+        "p50 ms": 42449.0,
+        "p95 ms": 73015.0,
+        "input tokens": 1736.0,
+        "output tokens": 133.0,
+        "USD per triage": 0.0
+      }
+    },
+    {
+      "variant": "llama3.2:3b, prompt v2",
+      "metrics": {
+        "stack accuracy": 0.983,
+        "files hit@5": 0.333,
+        "files MRR": 0.239,
+        "degraded": 0.0,
+        "p50 ms": 25018.0,
+        "p95 ms": 43268.0,
+        "input tokens": 1675.0,
+        "output tokens": 81.0,
+        "USD per triage": 0.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Probable cause, scored by a model",
+  "dataset": "triage-v1.jsonl",
+  "items": 60,
+  "createdAt": "2026-12-22T13:05:38.352772017Z",
+  "config": {
+    "judge": "llama3.2:3b"
+  },
+  "rows": [
+    {
+      "variant": "qwen2.5:3b, prompt v1",
+      "metrics": {
+        "score 4 or 5": 0.133,
+        "judge average (1-5)": 2.783
+      }
+    },
+    {
+      "variant": "qwen2.5:3b, prompt v2",
+      "metrics": {
+        "score 4 or 5": 0.083,
+        "judge average (1-5)": 2.517
+      }
+    }
+  ]
+}
