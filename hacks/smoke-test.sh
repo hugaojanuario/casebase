@@ -43,7 +43,7 @@ personal "$UI_URL/api/triage/status" | jq -e .chatModel
 echo "personal key works in both services and cannot administrate"
 
 # A small public repository, read for real.
-repository=${SMOKE_REPOSITORY:-https://github.com/hugaojanuario/casebase}
+repository=${SMOKE_REPOSITORY:-https://github.com/spring-projects/spring-petclinic}
 name=${repository#https://*/}
 call -o /dev/null -H 'Content-Type: application/json' "$KNOWLEDGE_URL/repositories" -d "{\"url\": \"$repository\"}" || true
 for _ in $(seq 180); do
@@ -68,7 +68,7 @@ connect() {
 }
 connect knowledge
 mcp knowledge '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_code","arguments":
-  {"query":"SymbolExtractor"}}}' | grep -q SymbolExtractor.java
+  {"query":"PetController"}}}' | grep -q PetController.java
 connect triage
 mcp triage '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_ticket_context","arguments":
   {"description":"The invoice PDF fails with error 500 when the customer has no address"}}}' | grep -q bestCases
