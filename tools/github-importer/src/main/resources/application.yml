@@ -21,4 +21,5 @@ importer:
   github-url: https://api.github.com
   github-token: ${GITHUB_TOKEN:}
   knowledge-url: ${KNOWLEDGE_URL:http://localhost:8080}
+  triage-url: ${TRIAGE_URL:http://localhost:8082}
   api-key: ${CASEBASE_API_KEY:}

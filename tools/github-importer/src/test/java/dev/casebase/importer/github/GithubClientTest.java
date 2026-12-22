@@ -19,7 +19,7 @@ class GithubClientTest {
 
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-    final GithubClient client = new GithubClient(builder, new ImporterProperties("https://github.test", "token", "", ""));
+    final GithubClient client = new GithubClient(builder, new ImporterProperties("https://github.test", "token", "", "", ""));
 
     @Test
     void waitsAndRetriesWhenGithubAsksTo() {
