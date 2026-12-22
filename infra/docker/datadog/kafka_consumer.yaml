@@ -1,0 +1,7 @@
+init_config: {}
+
+instances:
+  - kafka_connect_str: kafka:19092
+    monitor_unlisted_consumer_groups: true
+    tags:
+      - service:casebase
