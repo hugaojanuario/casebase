@@ -1,0 +1,53 @@
+name: Deploy
+
+# Builds the images and restarts the services of an environment that is already up (make up).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: deploy
+
+env:
+  AWS_REGION: us-east-1
+  CLUSTER: casebase-demo
+
+jobs:
+  deploy:
+    name: Deploy ${{ matrix.service }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      max-parallel: 1
+      matrix:
+        include:
+          - { module: knowledge/knowledge-api, service: knowledge-api }
+          - { module: knowledge/knowledge-worker, service: knowledge-worker }
+          - { module: triage/triage-service, service: triage-service }
+    steps:
+      - uses: actions/checkout@v6
+
+      # No stored keys: GitHub proves who it is with OIDC.
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/casebase/${{ matrix.service }}
+        run: |
+          docker build --build-arg MODULE=${{ matrix.module }} -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" .
+          docker push --all-tags "$IMAGE"
+
+      - name: Restart the service
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service ${{ matrix.service }} --force-new-deployment \
+            --query service.serviceName
+          aws ecs wait services-stable --cluster "$CLUSTER" --services ${{ matrix.service }}
