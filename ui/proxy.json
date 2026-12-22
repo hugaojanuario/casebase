@@ -1,0 +1,4 @@
+{
+  "/api/knowledge": { "target": "http://localhost:8080", "pathRewrite": { "^/api/knowledge": "" } },
+  "/api/triage": { "target": "http://localhost:8082", "pathRewrite": { "^/api/triage": "" } }
+}

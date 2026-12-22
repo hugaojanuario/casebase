@@ -3,6 +3,7 @@
 set -euo pipefail
 KNOWLEDGE_URL=${KNOWLEDGE_URL:-http://localhost:8080}
 TRIAGE_URL=${TRIAGE_URL:-http://localhost:8082}
+UI_URL=${UI_URL:-http://localhost:8088}
 call() { curl -sS --fail-with-body -H "X-API-Key: ${CASEBASE_API_KEY:-change-me}" "$@"; }
 
 for url in "$KNOWLEDGE_URL" "$TRIAGE_URL"; do
@@ -31,3 +32,8 @@ call -G "$KNOWLEDGE_URL/cases/search" --data-urlencode "q=erro ao gerar nota de 
 call --max-time 600 -H 'Content-Type: application/json' "$TRIAGE_URL/triages" \
   -d '{"description": "The invoice PDF fails with error 500 when I export it for a customer without an address"}' \
   | jq -e 'select(.similarCases | length > 0) | {stack, probableCause, suspectFiles, degraded, latencyMs}'
+
+curl -sSf "$UI_URL/evaluation" | grep -q app-root
+call -G "$UI_URL/api/knowledge/cases/search" --data-urlencode "q=invoice" | jq -e 'length > 0' > /dev/null
+call "$UI_URL/api/triage/triages" | jq -e '.content | length > 0' > /dev/null
+echo "UI answers and reaches both services"
