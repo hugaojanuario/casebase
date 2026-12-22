@@ -2,6 +2,7 @@ name: Knowledge base with public cases
 description: >-
   Builds the services, downloads the public cases of a corpus and leaves them indexed behind knowledge-api on port 8080.
   Without a GPU the vectors take about an hour for 300 cases, so the indexed database is kept in the cache.
+  Flyway brings an older copy up to date.
 
 inputs:
   corpus:
@@ -59,7 +60,7 @@ runs:
       id: base
       with:
         path: data/base.dump
-        key: base-${{ inputs.code-map }}-${{ inputs.solved-before }}-${{ hashFiles(inputs.corpus, 'knowledge/knowledge-core/src/main/resources/db/**', 'knowledge/knowledge-core/src/main/java/**/chunk/**', 'knowledge/knowledge-core/src/main/java/**/embedding/**') }}
+        key: base-${{ inputs.code-map }}-${{ inputs.solved-before }}-${{ hashFiles(inputs.corpus, 'knowledge/knowledge-core/src/main/java/**/chunk/**', 'knowledge/knowledge-core/src/main/java/**/embedding/**') }}
 
     - name: Start PostgreSQL, Kafka and Redis
       shell: bash
