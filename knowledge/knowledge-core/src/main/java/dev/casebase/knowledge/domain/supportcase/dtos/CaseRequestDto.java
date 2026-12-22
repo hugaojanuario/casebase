@@ -15,4 +15,9 @@ public record CaseRequestDto(
         LocalDate resolvedAt, @NotBlank @Size(max = 500) String title, @NotBlank String symptom, String rootCause,
         @NotBlank String solution, List<@NotBlank String> filesChanged, List<@Valid CaseQueryDto> queries,
         String lessons) {
+
+    public CaseRequestDto withReference(String reference) {
+        return new CaseRequestDto(reference, system, module, stack, tags, resolvedAt, title, symptom, rootCause, solution,
+            filesChanged, queries, lessons);
+    }
 }

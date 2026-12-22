@@ -47,12 +47,12 @@ public class CaseMarkdownParser {
         }
     }
 
-    private static final Pattern FRONT_MATTER = Pattern.compile("\\A---\\n(.*?)\\n---[ \\t]*(?:\\n|\\z)", Pattern.DOTALL);
+    static final Pattern FRONT_MATTER = Pattern.compile("\\A---\\n(.*?)\\n---[ \\t]*(?:\\n|\\z)", Pattern.DOTALL);
     private static final Pattern SQL_BLOCK = Pattern.compile("(?ms)^```[ \\t]*(\\w*)[ \\t]*\\n(.*?)^```[ \\t]*$");
     private static final Pattern LIST_ITEM = Pattern.compile("(?m)^\\s*[-*]\\s+`?([^`\\n]+?)`?\\s*$");
 
     public CaseRequestDto parse(String markdown) {
-        String text = markdown.strip().replace("\uFEFF", "").replace("\r\n", "\n");
+        String text = normalize(markdown);
         Matcher front = FRONT_MATTER.matcher(text);
         if (!front.find()) {
             throw new BusinessRuleException("Case must start with a front matter block between --- lines.");
@@ -66,6 +66,10 @@ public class CaseMarkdownParser {
             required(body.get(Section.SYMPTOM), "Symptom"), body.get(Section.ROOT_CAUSE),
             required(body.get(Section.SOLUTION), "Solution"), files(body.get(Section.FILES)),
             queries(body.get(Section.QUERIES), stack), body.get(Section.LESSONS));
+    }
+
+    static String normalize(String markdown) {
+        return markdown.replace("\uFEFF", "").replace("\r\n", "\n").strip();
     }
 
     private record Body(String title, Map<Section, StringBuilder> sections) {
@@ -96,7 +100,7 @@ public class CaseMarkdownParser {
         return new Body(title, sections);
     }
 
-    private static Map<?, ?> metadata(String yaml) {
+    static Map<?, ?> metadata(String yaml) {
         try {
             Object value = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
             if (value instanceof Map<?, ?> map) {
@@ -119,7 +123,7 @@ public class CaseMarkdownParser {
         return files;
     }
 
-    private static List<CaseQueryDto> queries(String section, List<Stack> stack) {
+    static List<CaseQueryDto> queries(String section, List<Stack> stack) {
         List<CaseQueryDto> queries = new ArrayList<>();
         if (section != null) {
             Matcher m = SQL_BLOCK.matcher(section);
@@ -162,11 +166,11 @@ public class CaseMarkdownParser {
         return value;
     }
 
-    private static String string(Object value) {
+    static String string(Object value) {
         return value == null || value.toString().isBlank() ? null : value.toString().strip();
     }
 
-    private static List<String> strings(Object value) {
+    static List<String> strings(Object value) {
         return switch (value) {
             case null -> List.of();
             case Collection<?> c -> c.stream().filter(v -> v != null && !v.toString().isBlank())
@@ -175,7 +179,7 @@ public class CaseMarkdownParser {
         };
     }
 
-    private static LocalDate date(Object value) {
+    static LocalDate date(Object value) {
         if (value == null) {
             return null;
         }
