@@ -1,0 +1,57 @@
+name: Search quality
+
+# Measures real search over 300 public cases and fails when quality drops. No language model takes part.
+on:
+  pull_request:
+    paths:
+      - 'knowledge/**'
+      - 'eval/**'
+      - 'tools/eval-runner/**'
+      - 'triage/triage-service/src/main/resources/prompts/**'
+      - '.github/actions/**'
+      - '.github/workflows/search-quality.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: search-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CASEBASE_API_KEY: ci
+  MAX_DROP: '0.05'
+
+jobs:
+  search:
+    name: Search regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/knowledge-base
+        with:
+          corpus: eval/datasets/search-v1-corpus.txt
+          github-token: ${{ github.token }}
+
+      - name: Measure
+        run: |
+          java -jar tools/eval-runner/target/eval-runner-*.jar search --dataset=eval/datasets/search-v1.jsonl \
+            --note="300 public cases, bge-m3, GitHub Actions runner" --out=data/search-gate
+          cat data/search-gate.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: search-gate
+          path: data/search-gate.*
+
+      - name: Compare with the baseline
+        run: |
+          java -jar tools/eval-runner/target/eval-runner-*.jar compare --baseline=eval/reports/search-gate-v1.json \
+            --current=data/search-gate.json --max-drop="$MAX_DROP"
+
+      - name: Service logs
+        if: failure()
+        run: tail -n 60 api.log worker.log

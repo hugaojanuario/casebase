@@ -1,0 +1,23 @@
+name: Demo
+
+# Proves the command of the README: everything up from nothing, a case indexed and a ticket triaged.
+on:
+  pull_request:
+    paths: ['Dockerfile', 'infra/docker/**', 'ui/**', 'hacks/smoke-test.sh', '.github/workflows/demo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    name: One command
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose -f infra/docker/compose.yaml --profile apps up -d --build
+      - run: hacks/smoke-test.sh
+      - name: Logs
+        if: failure()
+        run: docker compose -f infra/docker/compose.yaml --profile apps ps -a; docker compose -f infra/docker/compose.yaml --profile apps logs --tail 50
