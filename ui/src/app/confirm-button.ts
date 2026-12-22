@@ -4,7 +4,7 @@ import { Component, input, output, signal } from '@angular/core';
 @Component({
   selector: 'app-confirm',
   template: `
-    <button type="button" [class.danger]="armed()" (click)="click()" (blur)="armed.set(false)">
+    <button type="button" [class.subtle]="!armed()" [class.danger]="armed()" (click)="click()" (blur)="armed.set(false)">
       {{ armed() ? 'Click again to confirm' : label() }}
     </button>
   `,

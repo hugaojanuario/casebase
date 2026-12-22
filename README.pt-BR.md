@@ -53,7 +53,7 @@ hacks/smoke-test.sh      # registra um caso, espera o índice, busca e tria um c
 
 Toda mudança no ambiente roda esse mesmo comando do zero no [CI](.github/workflows/demo.yml).
 
-**Pouca memória?** Se o Docker tem menos de 8 GB, os modelos não cabem e os casos ficam sem indexar. Crie `infra/docker/.env` com `EMBEDDING_PROVIDER=none` e `CHAT_PROVIDER=none`: a busca usa só as palavras, e o diagnóstico fica com o Claude Code. Em um Mac, o Ollama nativo gasta menos: use `OLLAMA_URL=http://host.docker.internal:11434`.
+**Pouca memória?** Se o Docker tem menos de 8 GB, os modelos não cabem e os casos ficam sem indexar. Crie `infra/docker/.env` com `EMBEDDING_PROVIDER=none`, `CHAT_PROVIDER=none` e `JAVA_TOOL_OPTIONS=-Xmx256m`: a busca usa só as palavras, e o diagnóstico fica com o Claude Code. Em um Mac, o Ollama nativo gasta menos: use `OLLAMA_URL=http://host.docker.internal:11434`.
 
 | | |
 |---|---|
