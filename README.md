@@ -1,10 +1,13 @@
 # casebase
 
+[Leia em português](README.pt-BR.md)
+
 > AI-powered support memory. Every resolved ticket becomes context your AI assistant can use on the next one.
 
-![Status](https://img.shields.io/badge/status-early%20development-orange)
+![Status](https://img.shields.io/badge/status-demo%20ready-brightgreen)
 ![Java](https://img.shields.io/badge/Java-21-blue)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
+![CI](https://github.com/hugaojanuario/casebase/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ## The problem
@@ -18,42 +21,95 @@ Production support means jumping between Java, Angular, PHP, Oracle and SQL Serv
 - **AI triage:** for a new ticket, suggests the likely stack, similar past cases, suspect files and the probable root cause.
 - **Evaluation:** measured numbers on how often search and triage get it right.
 
-Built to be used every day in real support work, not as a toy project.
-
-## Architecture (target)
+## Architecture
 
 ```mermaid
 flowchart LR
     CC[Claude Code] -- MCP --> API[knowledge-api]
     CC -- MCP --> TR[triage-service]
+    UI[Angular UI] --> API & TR
+    GH[GitHub webhook] --> TR
     API -- outbox --> K[(Kafka)]
     K --> WK[knowledge-worker]
     K <--> TR
     TR -- search --> API
     API & WK & TR --> PG[(PostgreSQL + pgvector)]
+    API & TR --> R[(Redis)]
     API & WK & TR --> AI[Ollama / Amazon Bedrock]
 ```
 
-## Tech stack
+- A case is saved together with its event (outbox), so nothing is lost if Kafka is down. The worker creates the vectors at its own pace, ignores repeated events and sends what keeps failing to a dead letter topic.
+- Search joins vectors with exact terms (identifiers, error codes) through Reciprocal Rank Fusion.
+- Triage still answers when the language model is down: it returns similar cases and files, marked as degraded.
 
-Java 21 · Spring Boot 4.2 · Spring AI 2.1 (MCP) · PostgreSQL + pgvector · Apache Kafka · Redis · Resilience4j · Ollama / Amazon Bedrock · Testcontainers · Docker Compose · Terraform · AWS (ECS Fargate, RDS, S3) · Datadog · GitHub Actions · k6
+Java 21 · Spring Boot 4.2 · Spring AI 2.1 (MCP) · PostgreSQL + pgvector · Apache Kafka · Redis · Resilience4j · Ollama / Amazon Bedrock · Angular · Testcontainers · Terraform · AWS (ECS Fargate, RDS, S3) · Datadog · GitHub Actions · k6
 
-## Roadmap
+## Run it
 
-| Stage | Scope | Status |
+Requirements: Docker with about 8 GB of memory, `curl` and `jq`. The first start downloads around 3 GB of models.
+
+```bash
+git clone https://github.com/hugaojanuario/casebase.git && cd casebase
+docker compose -f infra/docker/compose.yaml --profile apps up -d --build
+hacks/smoke-test.sh      # registers a case, waits for the index, searches and triages a ticket
+```
+
+Every change to the environment runs this same command from zero in [CI](.github/workflows/demo.yml).
+
+| | |
+|---|---|
+| UI | http://localhost:8088 (API key `change-me`) |
+| Knowledge API and MCP | http://localhost:8080/swagger-ui.html |
+| Triage API and MCP | http://localhost:8082/swagger-ui.html |
+| Kafka UI | http://localhost:8085 |
+
+Connect Claude Code:
+
+```bash
+claude mcp add --transport http casebase http://localhost:8080/mcp --header "X-API-Key: change-me"
+claude mcp add --transport http casebase-triage http://localhost:8082/mcp --header "X-API-Key: change-me"
+```
+
+Build and test everything with `./mvnw verify` (Java 21 and Docker). To load public issues, see [eval/README.md](eval/README.md).
+
+## Measured numbers
+
+Public data: 1,878 solved issues from Keycloak (Java), NG-ZORRO (Angular), Open Source Point of Sale and GLPI (PHP). Reports are in [eval/reports](eval/reports).
+
+**Search**, 40 questions, half in Portuguese, over issues in English:
+
+| | recall@5 | right case first | MRR@10 | p50 |
+|---|---|---|---|---|
+| Full-text | 0.425 | 0.200 | 0.286 | 110 ms |
+| Vector (bge-m3) | 0.975 | 0.775 | 0.867 | 620 ms |
+| Hybrid | 0.975 | 0.775 | 0.867 | 478 ms |
+
+The first hybrid version matched every word and was *worse* than vectors alone (MRR 0.551). Now the text side only looks at exact terms: it ties with vectors here.
+
+**Suspect files**, 60 issues opened after the knowledge base was closed, no language model:
+
+| | a changed file in the top 5 | triage p50 |
 |---|---|---|
-| 0 | Foundation: multi-module build, CI, local infra | 🚧 In progress |
-| 1 | Knowledge base: domain, REST API, Markdown import, redaction, full-text search | ⏳ Planned |
-| 2 | MCP server and daily use | ⏳ Planned |
-| 3 | Public dataset and hybrid semantic search (pgvector + RRF) | ⏳ Planned |
-| 4 | Event-driven indexing with Kafka (outbox, idempotency, DLQ) | ⏳ Planned |
-| 5 | AI triage service (Spring AI, Resilience4j, Redis cache) | ⏳ Planned |
-| 6 | AI evaluation (golden dataset, hit@5, LLM-as-judge) | ⏳ Planned |
-| 7 | Observability with Datadog | ⏳ Planned |
-| 8 | AWS with Terraform | ⏳ Planned |
-| 9 | Load testing and final polish | ⏳ Planned |
+| Only files of similar cases | 16.7% | 788 ms |
+| With the code map | 23.3% | 3,140 ms |
+| With the code map, query fixed | 26.7% | 765 ms |
 
-Full architecture and roadmap (pt-BR): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+`EXPLAIN ANALYZE` showed PostgreSQL parsing the ticket again for each of the 11,336 files. One `materialized` and a cheaper ranking function made triage four times faster.
+
+@@TRIAGE@@
+**Indexing**: with synchronous indexing the caller waited for the vectors, 1.3 cases per second. Through Kafka the API accepted the 1,878 cases in 14 s, and the worker finished them in 16 minutes of active time, with nothing in the dead letter topics.
+
+@@LOAD@@
+Except where noted, measured on a MacBook with 8 GB, on battery and shared with other work. Read the times as orders of magnitude.
+
+## Known limitations
+
+- The search questions were written by an AI assistant playing a support analyst, not taken from real tickets.
+- The code map comes from the current version of each repository, so it may already contain files created by the fixes under test.
+- The model that scores the probable cause was not validated against human scores yet. The [procedure](eval/README.md) is ready.
+- The [Datadog](infra/datadog) and [AWS](docs/aws.md) code passes `terraform validate`, but was never applied to a real account.
+- One API key per installation, no users or permissions. It was designed for one person or a small team.
+- Redaction uses patterns and a list of terms. It reduces the risk, but does not replace reviewing what you register.
 
 ## Data privacy
 
@@ -62,17 +118,11 @@ This repository is public and contains **no company data**.
 - **Demo:** runs on public data: issues and pull requests from open-source projects, plus public sample schemas (Oracle HR, SQL Server AdventureWorks).
 - **Work use:** runs locally with a separate configuration, data stored outside the repository, a local LLM, and automatic redaction of sensitive data (emails, CPF/CNPJ, IPs, credentials).
 
-## Getting started
+## Decisions
 
-Requirements: Java 21 and Docker.
+The reasons behind the main choices are in [docs/adr](docs/adr): [package by domain](docs/adr/0003-package-by-domain.md), [pgvector with own SQL](docs/adr/0004-pgvector-with-own-sql.md), [hybrid search](docs/adr/0005-hybrid-search-with-rrf.md), [outbox with polling](docs/adr/0006-outbox-with-polling.md), [events with only ids](docs/adr/0007-events-carry-only-ids.md), [sync and async triage](docs/adr/0008-sync-and-async-triage.md), [models behind one interface](docs/adr/0009-models-behind-one-interface.md), [Kafka on AWS](docs/adr/0010-kafka-on-aws.md) and [network without NAT](docs/adr/0011-aws-network-without-nat.md).
 
-```bash
-git clone https://github.com/hugaojanuario/casebase.git
-cd casebase
-./mvnw verify
-```
-
-More setup steps will be added as the project grows.
+More, in Portuguese: [architecture and roadmap](docs/ARCHITECTURE.md), [work mode](docs/work-mode.md), [case format](docs/case-format.md), [GitHub webhook](docs/github-webhook.md) and [runbooks](docs/runbooks/README.md).
 
 ## License
 
