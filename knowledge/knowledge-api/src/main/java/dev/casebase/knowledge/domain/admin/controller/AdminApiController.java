@@ -1,5 +1,6 @@
 package dev.casebase.knowledge.domain.admin.controller;
 
+import dev.casebase.commons.security.AdminOnly;
 import dev.casebase.knowledge.domain.admin.dtos.AdminResultDto;
 import dev.casebase.knowledge.domain.admin.service.DlqService;
 import dev.casebase.knowledge.domain.admin.service.ReindexService;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+@AdminOnly
 @RestController
 @RequestMapping("/admin")
 @Tag(name = "Admin")
