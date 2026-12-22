@@ -15,6 +15,10 @@
 
 	<dependencies>
 		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-statsd</artifactId>
+		</dependency>
+		<dependency>
 			<groupId>dev.casebase</groupId>
 			<artifactId>event-contracts</artifactId>
 			<version>${project.version}</version>

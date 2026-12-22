@@ -76,6 +76,17 @@ server:
     include-stacktrace: never
 
 management:
+  metrics:
+    tags:
+      service: ${spring.application.name}
+      env: ${DD_ENV:local}
+      version: ${DD_VERSION:dev}
+  statsd:
+    metrics:
+      export:
+        enabled: ${STATSD_ENABLED:false}
+        flavor: datadog
+        host: ${DD_AGENT_HOST:localhost}
   endpoints:
     web:
       exposure:

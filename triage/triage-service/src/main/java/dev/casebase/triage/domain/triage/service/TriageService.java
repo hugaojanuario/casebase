@@ -8,6 +8,7 @@ import dev.casebase.triage.domain.ticket.dtos.TicketRequestDto;
 import dev.casebase.triage.domain.ticket.enums.TicketSource;
 import dev.casebase.triage.domain.ticket.service.TicketService;
 import dev.casebase.triage.domain.triage.Triage;
+import dev.casebase.triage.domain.triage.TriageResult;
 import dev.casebase.triage.domain.triage.repository.TriageRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,11 +21,14 @@ public class TriageService {
     private final TicketService tickets;
     private final TriagePipeline pipeline;
     private final TriageRepository triages;
+    private final TriageMeters meters;
 
-    public TriageService(TicketService tickets, TriagePipeline pipeline, TriageRepository triages) {
+    public TriageService(TicketService tickets, TriagePipeline pipeline, TriageRepository triages,
+            TriageMeters meters) {
         this.tickets = tickets;
         this.pipeline = pipeline;
         this.triages = triages;
+        this.meters = meters;
     }
 
     public Triage triage(TicketRequestDto dto, TicketSource source) {
@@ -47,6 +51,8 @@ public class TriageService {
     }
 
     private Triage triage(Ticket ticket) {
-        return triages.save(new Triage(ticket, pipeline.run(ticket.getDescription(), ticket.getRepo())));
+        TriageResult result = pipeline.run(ticket.getDescription(), ticket.getRepo());
+        meters.record(result);
+        return triages.save(new Triage(ticket, result));
     }
 }

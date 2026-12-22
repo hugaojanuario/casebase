@@ -3,6 +3,7 @@ package dev.casebase.commons.config;
 import java.time.Duration;
 
 import dev.casebase.events.EventType;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -17,7 +18,7 @@ import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
 public class ConsumerConfig {
 
     @Bean
-    DefaultErrorHandler errorHandler(KafkaTemplate<String, String> kafka,
+    DefaultErrorHandler errorHandler(KafkaTemplate<String, String> kafka, MeterRegistry meters,
             @Value("${casebase.consumer.retry.attempts:4}") int attempts,
             @Value("${casebase.consumer.retry.initial-interval:1s}") Duration initialInterval,
             @Value("${casebase.consumer.retry.max-interval:30s}") Duration maxInterval) {
@@ -26,7 +27,10 @@ public class ConsumerConfig {
         backOff.setMultiplier(3);
         backOff.setMaxInterval(maxInterval.toMillis());
         DefaultErrorHandler handler = new DefaultErrorHandler(new DeadLetterPublishingRecoverer(kafka,
-            (message, error) -> new TopicPartition(message.topic() + EventType.DLQ_SUFFIX, 0)), backOff);
+            (message, error) -> {
+                meters.counter("casebase.dlq", "topic", message.topic()).increment();
+                return new TopicPartition(message.topic() + EventType.DLQ_SUFFIX, 0);
+            }), backOff);
         handler.addNotRetryableExceptions(IllegalArgumentException.class);
         return handler;
     }
