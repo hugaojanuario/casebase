@@ -1,6 +1,6 @@
 # Case format
 
-A case is a Markdown file with YAML front matter. Import it with `POST /cases/import` or with the MCP tool `register_case`. Notes that do not follow it can be imported too: see [Other formats](#other-formats).
+A case is a Markdown file with YAML front matter. Import it with `POST /cases/import` or with the MCP tool `register_case`. Notes that do not follow it can be imported too: see [Ticket report](#ticket-report) and [Other formats](#other-formats).
 
 ````markdown
 ---
@@ -62,6 +62,23 @@ What is worth remembering next time.
 - Headings ignore case and accents. Sections with other names are not indexed, but stay in the stored file.
 - Text before a SQL block is its description. The dialect comes from the block language (```` ```oracle ````, ```` ```tsql ````) or, for plain `sql`, from the only database in `stack`.
 - Everything is redacted before it is saved, including the stored file.
+
+## Ticket report
+
+The complete record written by the `/chamado` and `/fechar-chamado` skills: `# Chamado <number> — <title>`, a table of fields and numbered sections in Portuguese. The template is in [formato.md](../.claude/skills/chamado/formato.md). It works in every import and in `register_case`.
+
+| Report | Case |
+|---|---|
+| Number in the title, or *Chamado* in the table | `id` |
+| *GMUD*, and *Status final* when it is not solved | tags. An open status also starts the solution |
+| *Data*, *Sistema / módulo* | `resolved_at`, `system` and `module` |
+| *Problema relatado*, *Resumo* | symptom |
+| *Causa raiz* | root cause |
+| *Alterações realizadas*, *Decisões*, *Deploy*, *Validação* | solution, and the changed files |
+| *Queries e comandos* | only the SQL that worked becomes queries |
+| The rest, with what was discarded | lessons |
+
+*Problema relatado* and *Causa raiz* are required. Sections with *Não se aplica* or *Não identificado na sessão* are left out.
 
 ## Other formats
 

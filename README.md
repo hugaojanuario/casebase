@@ -47,7 +47,15 @@ flowchart LR
 
 Java 21 · Spring Boot 4.2 · Spring AI 2.1 (MCP) · PostgreSQL + pgvector · Apache Kafka · Redis · Resilience4j · Ollama / Amazon Bedrock · Angular · Testcontainers · Terraform · AWS (ECS Fargate, RDS, S3) · Datadog · GitHub Actions · k6
 
-## Run it
+## Daily use
+
+```
+/chamado 12345 <text of the ticket, screenshots and documents>
+```
+
+Claude Code searches similar cases, finds the cause in your local code, asks whether to fix it or only map it, and saves the case. The setup is in [Getting started](docs/start.md) (in Portuguese).
+
+## Run the full demo
 
 Requirements: Docker with about 8 GB of memory, `curl` and `jq`. The first start downloads around 3 GB of models.
 

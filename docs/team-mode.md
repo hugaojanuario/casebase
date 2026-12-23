@@ -24,7 +24,7 @@ Siga o [modo trabalho](work-mode.md) na máquina que será o servidor. Em `.env.
 
 As portas só escutam em `127.0.0.1`. Para o time acessar, ponha um proxy com HTTPS (Caddy, nginx) na frente da porta `8098`, de preferência só na VPN. Essa porta serve o painel, as APIs e o MCP. Sem HTTPS, as chaves passam abertas na rede.
 
-Para não rodar modelo de chat no servidor, use `CHAT_PROVIDER=none`. O webhook do GitHub e a tela de triagem passam a mostrar só casos e arquivos.
+A triagem no painel e o webhook do GitHub são opcionais: suba com `--profile triage` e preencha `TRIAGE_DB_PASSWORD`. Sem modelo de chat (`CHAT_PROVIDER=none`, o padrão), eles mostram só casos e arquivos.
 
 ## 2. Alimentar
 
@@ -49,9 +49,9 @@ No painel, com a chave `CASEBASE_API_KEY` (ele segue o idioma do navegador; para
 
 ## 3. Conectar cada dev
 
-Em **Acesso**, crie uma chave com o nome da pessoa e envie os comandos que aparecem. São dois `claude mcp add`, já preenchidos. A chave só aparece uma vez.
+Em **Acesso**, crie uma chave com o nome da pessoa e envie os comandos que aparecem. Já vêm preenchidos, um para cada serviço no ar. A chave só aparece uma vez.
 
-Para conferir, `claude mcp list` deve mostrar `casebase` e `casebase-triage` conectados.
+Para conferir, `claude mcp list` deve mostrar `casebase` conectado, e também `casebase-triage` se a triagem estiver ligada.
 
 Depois, cada dev instala as skills, a partir de um clone do casebase:
 
@@ -71,15 +71,16 @@ A skill reconhece cada clone pelo `git remote` e guarda a lista em `~/.config/ca
 
 No Claude Code, dentro do projeto:
 
-- cole o chamado e peça para investigar: ele chama `get_ticket_context`, abre os arquivos suspeitos no seu clone e confirma a causa. Se você concordar, corrige em uma branch nova;
+- `/chamado <número> <texto e anexos>`: investiga, corrige se você quiser e salva o caso sozinho;
+- ou cole o chamado e peça para investigar: ele chama `get_ticket_context`, abre os arquivos suspeitos no seu clone e confirma a causa. Se você concordar, corrige em uma branch nova;
 - ou use o prompt pronto `/mcp__casebase__solve_ticket`;
-- ao terminar, `/fechar-chamado` registra o caso para o próximo.
+- se não usou `/chamado`, registre o caso no fim com `/fechar-chamado`.
 
 ## 5. Manter documentado
 
 | Quando | O que fazer |
 |---|---|
-| Fechou um chamado | `/fechar-chamado` |
+| Resolveu um chamado | nada, o `/chamado` já salva. Diga quando a correção for validada |
 | Entendeu como algo funciona | peça "registre isso como documento": o Claude usa `register_document` |
 | Mudou uma regra que vive com o código | edite o `.md` do repositório: o servidor lê sozinho |
 | Alguém saiu do time | **Acesso**, *Revogar* |
