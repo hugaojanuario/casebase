@@ -10,7 +10,7 @@ flowchart LR
     G[Repositórios Git] -- a cada hora --> S
 ```
 
-O servidor busca, e o Claude de cada um raciocina. Por isso não é preciso contratar um modelo de chat: o servidor só usa o `bge-m3` da busca, que é local.
+O servidor busca, e o Claude de cada um raciocina e corrige, no clone local do dev. O servidor só lê os repositórios, nunca altera. Por isso não é preciso contratar um modelo de chat: o servidor só usa o `bge-m3` da busca, que é local.
 
 > **Antes de começar:** o que a busca devolve vai para a conta Claude de quem perguntou. Confirme com a empresa se isso é permitido e em qual tipo de conta.
 
@@ -53,11 +53,25 @@ Em **Acesso**, crie uma chave com o nome da pessoa e envie os comandos que apare
 
 Para conferir, `claude mcp list` deve mostrar `casebase` e `casebase-triage` conectados.
 
+Depois, cada dev instala as skills, a partir de um clone do casebase:
+
+```bash
+mkdir -p ~/.claude/skills && cp -R .claude/skills/* ~/.claude/skills/
+```
+
+E aponta, no Claude Code, a pasta onde ficam os seus projetos:
+
+```
+/conectar-repos ~/projetos
+```
+
+A skill reconhece cada clone pelo `git remote` e guarda a lista em `~/.config/casebase/repos.tsv`, só nesse computador. Com ela, o Claude abre o projeto certo mesmo quando o problema está em outro repositório. Rode de novo ao clonar algo novo. No Windows, use o Git Bash ou o WSL.
+
 ## 4. Usar
 
 No Claude Code, dentro do projeto:
 
-- cole o chamado e peça para investigar: ele chama `get_ticket_context`, abre os arquivos suspeitos e confirma a causa;
+- cole o chamado e peça para investigar: ele chama `get_ticket_context`, abre os arquivos suspeitos no seu clone e confirma a causa. Se você concordar, corrige em uma branch nova;
 - ou use o prompt pronto `/mcp__casebase__solve_ticket`;
 - ao terminar, `/fechar-chamado` registra o caso para o próximo.
 
