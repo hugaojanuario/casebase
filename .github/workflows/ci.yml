@@ -71,6 +71,7 @@ jobs:
           docker compose -f infra/docker/compose.yaml --profile apps config -q
           docker compose -f infra/docker/compose.yaml -f infra/docker/compose.datadog.yaml --profile apps config -q
           docker compose -f infra/docker/compose.work.yaml config -q
+          docker compose -f infra/docker/compose.work.yaml --profile triage config -q
 
   secrets:
     name: Secret scan

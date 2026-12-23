@@ -1,6 +1,7 @@
 # Work environment: data lives in ~/.casebase, outside the repository, and nothing leaves the machine.
 #   cp infra/docker/.env.work.example infra/docker/.env.work
-#   docker compose -f infra/docker/compose.work.yaml --env-file infra/docker/.env.work up -d --build --wait
+#   docker compose -f infra/docker/compose.work.yaml --env-file infra/docker/.env.work up -d --build
+# With --profile triage, also the triage service: evidence of a ticket in one call, triage page and GitHub webhook.
 name: casebase-work
 
 services:
@@ -31,13 +32,14 @@ services:
 
   # Each service has its own database user. Runs on every start, so it also covers volumes that already exist.
   db-roles:
+    profiles: [triage]
     image: pgvector/pgvector:pg17
     environment:
       PGHOST: db
       PGUSER: casebase
       PGPASSWORD: ${DB_PASSWORD}
       PGDATABASE: casebase
-      TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD:?set TRIAGE_DB_PASSWORD in .env.work}
+      TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD:-}
     entrypoint: [ "bash", "/roles.sh" ]
     volumes:
       - ./roles.sh:/roles.sh:ro
@@ -87,7 +89,7 @@ services:
     image: ollama/ollama:0.40.25
     environment:
       OLLAMA_HOST: ollama
-    entrypoint: [ "sh", "-c", "ollama pull bge-m3 && { [ ${CHAT_PROVIDER:-ollama} != ollama ] || ollama pull ${CHAT_MODEL:-qwen2.5:3b}; }" ]
+    entrypoint: [ "sh", "-c", "{ [ ${EMBEDDING_PROVIDER:-ollama} != ollama ] || ollama pull bge-m3; } && { [ ${CHAT_PROVIDER:-none} != ollama ] || ollama pull ${CHAT_MODEL:-qwen2.5:3b}; }" ]
     depends_on:
       ollama:
         condition: service_healthy
@@ -155,6 +157,7 @@ services:
     restart: unless-stopped
 
   triage-service:
+    profiles: [triage]
     build:
       context: ../..
       args:
@@ -164,7 +167,7 @@ services:
       CASEBASE_API_KEY: ${CASEBASE_API_KEY}
       CASEBASE_REDACTION_TERMS: ${CASEBASE_REDACTION_TERMS}
       CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:3b}
-      CHAT_PROVIDER: ${CHAT_PROVIDER:-ollama}   # none: only the assistants of the team make the diagnosis
+      CHAT_PROVIDER: ${CHAT_PROVIDER:-none}   # none: only the assistants of the team make the diagnosis
       DB_HOST: db
       TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD}
       KAFKA_SERVERS: kafka:19092
@@ -189,6 +192,7 @@ services:
         condition: service_healthy
       triage-service:
         condition: service_started
+        required: false
     ports:
       - "127.0.0.1:8098:8080"
     restart: unless-stopped
