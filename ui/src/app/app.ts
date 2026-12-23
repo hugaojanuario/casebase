@@ -14,12 +14,12 @@ import { Theme } from './theme';
 
 const NARROW = '(max-width: 56rem)';
 
-const MENU: { title: Text; items: { path: string; label: Text; icon: IconName }[] }[] = [
+const MENU: { title: Text; items: { path: string; label: Text; icon: IconName; triage?: boolean }[] }[] = [
   {
     title: 'Tickets',
     items: [
       { path: '/', label: 'Solved cases', icon: 'search' },
-      { path: '/triage', label: 'Triage', icon: 'incident' },
+      { path: '/triage', label: 'Triage', icon: 'incident', triage: true },
     ],
   },
   {
@@ -35,7 +35,7 @@ const MENU: { title: Text; items: { path: string; label: Text; icon: IconName }[
     items: [
       { path: '/access', label: 'Access', icon: 'people-group' },
       { path: '/status', label: 'Status', icon: 'pulse' },
-      { path: '/evaluation', label: 'Evaluation', icon: 'chart-bar' },
+      { path: '/evaluation', label: 'Evaluation', icon: 'chart-bar', triage: true },
     ],
   },
 ];
@@ -78,11 +78,13 @@ const MENU: { title: Text; items: { path: string; label: Text; icon: IconName }[
             @for (group of menu; track group.title) {
               <h2>{{ t(group.title) }}</h2>
               @for (item of group.items; track item.path) {
+                @if (!item.triage || triage()) {
                 <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
                   [routerLinkActiveOptions]="{ paths: item.path === '/' ? 'exact' : 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
                   (click)="narrow.matches && open.set(false)">
                   <app-icon [name]="item.icon" />{{ t(item.label) }}
                 </a>
+                }
               }
             }
           </nav>
@@ -116,6 +118,8 @@ export class App {
   protected readonly apiKey = inject(ApiKey);
   private readonly photo = inject(Photo);
   protected readonly caller = signal<Caller | null>(null);
+  /** The triage service is optional. */
+  protected readonly triage = signal(false);
   protected readonly checking = signal(false);
   protected readonly failure = signal('');
   private readonly api = inject(Api);
@@ -135,6 +139,10 @@ export class App {
     input.value = '';
   }
 
+  private findTriage(): void {
+    this.api.triageStatus().subscribe({ next: () => this.triage.set(true), error: () => this.triage.set(false) });
+  }
+
   private identify(): void {
     this.caller.set(null);
     this.failure.set('');
@@ -143,7 +151,7 @@ export class App {
     }
     this.checking.set(true);
     this.api.me().subscribe({
-      next: (c) => { this.caller.set(c); this.checking.set(false); this.photo.load(); },
+      next: (c) => { this.caller.set(c); this.checking.set(false); this.photo.load(); this.findTriage(); },
       error: (e) => {
         this.failure.set(e.status === 401 ? 'This key is not valid.' : 'The server did not answer.');
         this.checking.set(false);

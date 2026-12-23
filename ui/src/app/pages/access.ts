@@ -65,7 +65,10 @@ export class Access {
   protected readonly copied = signal(false);
   protected readonly error = signal('');
 
+  private readonly triage = signal(false);
+
   constructor() {
+    this.api.triageStatus().subscribe({ next: () => this.triage.set(true), error: () => this.triage.set(false) });
     this.load();
   }
 
@@ -75,7 +78,7 @@ export class Access {
       next: ({ name, key }) => {
         const add = (server: string, path: string) =>
           `claude mcp add --scope user --transport http ${server} ${location.origin}/api/${path}/mcp --header "X-API-Key: ${key}"`;
-        this.created.set({ name, commands: `${add('casebase', 'knowledge')}\n${add('casebase-triage', 'triage')}` });
+        this.created.set({ name, commands: [add('casebase', 'knowledge'), ...(this.triage() ? [add('casebase-triage', 'triage')] : [])].join('\n') });
         this.copied.set(false);
         input.value = '';
         this.load();
