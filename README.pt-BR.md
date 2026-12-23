@@ -41,7 +41,15 @@ flowchart LR
 
 Java 21 · Spring Boot 4.2 · Spring AI 2.1 (MCP) · PostgreSQL + pgvector · Apache Kafka · Redis · Resilience4j · Ollama / Amazon Bedrock · Angular · Testcontainers · Terraform · AWS (ECS Fargate, RDS, S3) · Datadog · GitHub Actions · k6
 
-## Como rodar
+## Usar no dia a dia
+
+```
+/chamado 12345 <texto do chamado, prints e documentos>
+```
+
+O Claude Code busca casos parecidos, encontra a causa no seu código, pergunta se corrige ou só mapeia, e salva o caso. O passo a passo está em [Começar](docs/start.md).
+
+## Rodar a demo completa
 
 Requisitos: Docker com cerca de 8 GB de memória, `curl` e `jq`. A primeira subida baixa uns 3 GB de modelos.
 
@@ -136,6 +144,6 @@ Este repositório é público e **não contém dado de empresa**. A demo usa só
 
 ## Mais
 
-[Arquitetura e roadmap](docs/ARCHITECTURE.md) · [Decisões (ADRs, em inglês)](docs/adr) · [Modo trabalho](docs/work-mode.md) · [Modo time](docs/team-mode.md) · [Formato do caso](docs/case-format.md) · [Webhook do GitHub](docs/github-webhook.md) · [Runbooks](docs/runbooks/README.md)
+[Começar](docs/start.md) · [Arquitetura e roadmap](docs/ARCHITECTURE.md) · [Decisões (ADRs, em inglês)](docs/adr) · [Modo trabalho](docs/work-mode.md) · [Modo time](docs/team-mode.md) · [Formato do caso](docs/case-format.md) · [Webhook do GitHub](docs/github-webhook.md) · [Runbooks](docs/runbooks/README.md)
 
 Licença [MIT](LICENSE).

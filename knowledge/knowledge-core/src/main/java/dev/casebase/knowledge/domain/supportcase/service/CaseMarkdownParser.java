@@ -140,7 +140,7 @@ public class CaseMarkdownParser {
         return queries;
     }
 
-    private static DatabaseKind dialect(String language, List<Stack> stack) {
+    static DatabaseKind dialect(String language, List<Stack> stack) {
         DatabaseKind named = dialect(Stack.from(language));
         if (named != null) {
             return named;

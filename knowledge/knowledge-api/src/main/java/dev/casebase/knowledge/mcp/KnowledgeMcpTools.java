@@ -2,6 +2,7 @@ package dev.casebase.knowledge.mcp;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import dev.casebase.knowledge.domain.codefile.dtos.CodeContentDto;
 import dev.casebase.knowledge.domain.codefile.dtos.CodeSearchResultDto;
@@ -39,6 +40,7 @@ public class KnowledgeMcpTools {
     private static final int DEFAULT_LIMIT = 5;
     private static final int MAX_LIMIT = 20;
     private static final int CODE_LINES = 400;
+    private static final Pattern UUID_FORMAT = Pattern.compile("[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
 
     private final CaseSearchService search;
     private final CodeSearchService code;
@@ -80,10 +82,13 @@ public class KnowledgeMcpTools {
 
     @McpTool(name = "get_case", description = """
         Read one solved case in full: symptom, root cause, solution, changed files, SQL queries and lessons. \
-        Use the id returned by search_similar_cases or get_module_context.""",
+        Use the id returned by search_similar_cases or get_module_context, or the number of a ticket to see if it is \
+        already known.""",
         annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
-    public CaseResponseDto getCase(@McpToolParam(description = "Case id (UUID)") String id) {
-        return new CaseResponseDto(cases.get(uuid(id, "search_similar_cases")));
+    public CaseResponseDto getCase(@McpToolParam(description = "Case id (UUID) or number of the ticket") String id) {
+        String value = required(id, "id").strip();
+        return new CaseResponseDto(UUID_FORMAT.matcher(value).matches() ? cases.get(UUID.fromString(value))
+            : cases.getByReference(value));
     }
 
     @McpTool(name = "search_code", description = """
@@ -176,9 +181,11 @@ public class KnowledgeMcpTools {
     }
 
     @McpTool(name = "register_case", description = """
-        Save a solved ticket so it can be found next time. Call this only when the ticket is finished and the user \
-        agrees. Sensitive data is redacted before saving. Sending the same id again updates the case. The Markdown \
-        needs a YAML front matter (id, system, module, stack, tags, resolved_at), one '# Title' and the sections \
+        Save a ticket so it can be found next time. Call this only when the user agrees or asked for tickets to be \
+        saved automatically. Say it in the text when the cause was not confirmed or nothing was changed. Sensitive data \
+        is redacted before saving. Sending the same id again replaces the case. The Markdown is either the full ticket \
+        report of the /chamado skill ('# Chamado <number> — <title>', a table of fields and the numbered sections), or \
+        a short case: a YAML front matter (id, system, module, stack, tags, resolved_at), one '# Title' and the sections \
         '## Symptom', '## Root cause', '## Solution', '## Changed files', '## Queries' and '## Lessons', in English \
         or Portuguese. Title, Symptom and Solution are required.""",
         annotations = @McpAnnotations(destructiveHint = false, idempotentHint = true, openWorldHint = false))

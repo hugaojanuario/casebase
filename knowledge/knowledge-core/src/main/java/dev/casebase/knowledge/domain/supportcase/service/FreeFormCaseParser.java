@@ -155,7 +155,7 @@ public class FreeFormCaseParser {
         return parts.isEmpty() ? null : String.join("\n\n", parts);
     }
 
-    private static List<String> files(String section) {
+    static List<String> files(String section) {
         Set<String> files = new LinkedHashSet<>();
         if (section != null) {
             Matcher m = FILE.matcher(section);
@@ -166,7 +166,7 @@ public class FreeFormCaseParser {
         return List.copyOf(files);
     }
 
-    private static List<Stack> stackOf(String text) {
+    static List<Stack> stackOf(String text) {
         String key = plain(text);
         return STACKS.entrySet().stream().filter(e -> e.getValue().matcher(key).find()).map(Map.Entry::getKey).toList();
     }
@@ -198,7 +198,7 @@ public class FreeFormCaseParser {
         return title.isEmpty() ? file : title;
     }
 
-    private static String shorten(String title) {
+    static String shorten(String title) {
         return title.length() > MAX_TITLE ? title.substring(0, MAX_TITLE) : title;
     }
 
@@ -210,7 +210,7 @@ public class FreeFormCaseParser {
         }
     }
 
-    private static String plain(String text) {
+    static String plain(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 }

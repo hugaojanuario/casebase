@@ -148,8 +148,30 @@ class KnowledgeMcpToolsTest {
     void explainsWhatWentWrong() {
         CallToolResult result = call("get_case", Map.of("id", "42"));
         assertThat(result.isError()).isTrue();
-        assertThat(text(result)).contains("must be a UUID");
+        assertThat(text(result)).contains("not found");
         assertThat(text(call("get_table_schema", Map.of("database", "HR", "table", "NOPE")))).contains("not found");
+    }
+
+    @Test
+    void savesAFullTicketReportAndFindsItByItsNumber() {
+        String report = """
+            # Chamado 90210 — Quokka import stops
+
+            | Campo | Valor |
+            |---|---|
+            | Status final | %s |
+
+            ## 2. Problema relatado
+            The quokka import stops halfway.
+
+            ## 5. Causa raiz
+            Unconfirmed: lock on the table.
+            """;
+        assertThat(call("register_case", Map.of("markdown", report.formatted("Pendente"))).isError()).isNotEqualTo(true);
+        assertThat(text(call("get_case", Map.of("id", "90210")))).contains("Quokka import stops", "Status: Pendente");
+
+        call("register_case", Map.of("markdown", report.formatted("Resolvido")));
+        assertThat(text(call("get_case", Map.of("id", "#90210")))).doesNotContain("Pendente");
     }
 
     @Test

@@ -36,6 +36,7 @@ public class SupportCaseService {
     private final SupportCaseRepository cases;
     private final SystemModuleService modules;
     private final CaseMarkdownParser parser;
+    private final TicketReportParser reports;
     private final FreeFormCaseParser freeForm;
     private final ChunkRepository chunks;
     private final Redactor redactor;
@@ -44,11 +45,12 @@ public class SupportCaseService {
     private final OutboxRepository outbox;
 
     public SupportCaseService(SupportCaseRepository cases, SystemModuleService modules, CaseMarkdownParser parser,
-            FreeFormCaseParser freeForm, ChunkRepository chunks, Redactor redactor, StorageService storage,
-            Validator validator, OutboxRepository outbox) {
+            TicketReportParser reports, FreeFormCaseParser freeForm, ChunkRepository chunks, Redactor redactor,
+            StorageService storage, Validator validator, OutboxRepository outbox) {
         this.cases = cases;
         this.modules = modules;
         this.parser = parser;
+        this.reports = reports;
         this.freeForm = freeForm;
         this.chunks = chunks;
         this.redactor = redactor;
@@ -67,6 +69,13 @@ public class SupportCaseService {
         return cases.findById(id).orElseThrow(() -> new NotFoundException("Case", id));
     }
 
+    /** By the number of the ticket, for when it comes back. */
+    @Transactional(readOnly = true)
+    public SupportCase getByReference(String ticket) {
+        String reference = TicketReportParser.reference(ticket);
+        return cases.findByExternalRef(reference).orElseThrow(() -> new NotFoundException("Case", reference));
+    }
+
     @Transactional(readOnly = true)
     public List<SupportCase> recent(UUID moduleId, int limit) {
         return cases.findByModuleIdOrderByResolvedAtDescCreatedAtDesc(moduleId, Limit.of(limit));
@@ -77,7 +86,8 @@ public class SupportCaseService {
         if (markdown == null || markdown.isBlank()) {
             throw new BusinessRuleException("Case is empty.");
         }
-        return store(parser.parse(markdown), markdown);
+        CaseRequestDto report = reports.parse(markdown);
+        return store(report == null ? parser.parse(markdown) : report, markdown);
     }
 
     /** For notes that already existed: the case format is preferred, but any Markdown is accepted. */
@@ -86,11 +96,13 @@ public class SupportCaseService {
         if (markdown == null || markdown.isBlank()) {
             throw new BusinessRuleException("Case is empty.");
         }
-        CaseRequestDto dto;
-        try {
-            dto = parser.parse(markdown);
-        } catch (BusinessRuleException e) {
-            dto = freeForm.parse(markdown, name);
+        CaseRequestDto dto = reports.parse(markdown);
+        if (dto == null) {
+            try {
+                dto = parser.parse(markdown);
+            } catch (BusinessRuleException e) {
+                dto = freeForm.parse(markdown, name);
+            }
         }
         return store(dto.externalRef() == null ? dto.withReference(FreeFormCaseParser.reference(name)) : dto, markdown);
     }
