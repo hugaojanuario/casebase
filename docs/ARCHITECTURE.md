@@ -539,6 +539,7 @@ Nesta etapa os embeddings são gerados de forma síncrona. Importar milhares de 
 - [x] Repositórios lidos pelo servidor e atualizados a cada hora (ADR 0014)
 - [x] Painel: importação, repositórios, módulos, acesso e status
 - [x] MCP pela mesma porta do painel
+- [x] Correção no clone local de cada dev, com `/conectar-repos` (ADR 0016)
 - [ ] Plugin do Claude Code com o MCP e as skills, para instalar com um comando
 - [ ] Servidor do time com HTTPS (proxy na frente da porta do painel)
 - [ ] Medir o diagnóstico feito pelo Claude Code com o mesmo dataset da triagem

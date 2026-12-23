@@ -29,6 +29,13 @@ jobs:
       - name: Build and test
         run: ./mvnw -B verify
 
+  skills:
+    name: Skills
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: hacks/local-repos-test.sh
+
   images:
     name: Image of ${{ matrix.module }}
     runs-on: ubuntu-latest

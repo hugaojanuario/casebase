@@ -89,8 +89,8 @@ public class KnowledgeMcpTools {
     @McpTool(name = "search_code", description = """
         Find the source files most related to a description, in every repository the server knows. Call this when you \
         do not know which repository or file handles something. It matches paths, class and method names and doc \
-        comments, not the whole source, so open the file before concluding anything: locally when you have the \
-        repository, or with read_code_file.""",
+        comments, not the whole source, so open the file before concluding anything: in the local clone \
+        listed in ~/.config/casebase/repos.tsv when there is one, or with read_code_file.""",
         annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public List<CodeSearchResultDto> searchCode(
             @McpToolParam(description = "What the code does, or class, method and table names. Identifiers are in the "

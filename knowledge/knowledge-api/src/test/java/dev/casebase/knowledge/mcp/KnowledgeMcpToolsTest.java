@@ -157,7 +157,7 @@ class KnowledgeMcpToolsTest {
         GetPromptResult prompt = client.getPrompt(GetPromptRequest.builder("solve_ticket")
             .arguments(Map.of("ticket", "Zebra token expired")).build());
         assertThat(((TextContent) prompt.messages().getFirst().content()).text())
-            .contains("search_similar_cases", "Zebra token expired");
+            .contains("search_similar_cases", "~/.config/casebase/repos.tsv", "Zebra token expired");
 
         Matcher id = Pattern.compile("\"id\":\"([^\"]+)\"").matcher(text(call("register_case", Map.of("markdown", CASE))));
         assertThat(id.find()).isTrue();
