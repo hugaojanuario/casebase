@@ -58,11 +58,11 @@ public class TicketReportParser {
     private static final int MAX_NAME = 120;
     private static final Pattern TITLE = Pattern.compile("(?i)chamado\\s+(\\S+)\\s*(?:[—–:-]\\s*(.+))?");
     private static final Pattern ROW = Pattern.compile("(?m)^\\|([^|\\n]+)\\|(.*)\\|[ \\t]*$");
-    private static final Pattern EMPTY = Pattern.compile("(?i)[\\s*_>-]*(?:nao se aplica|nao identificad[oa](?: na sessao)?"
+    private static final Pattern EMPTY = Pattern.compile("(?i)[\\s*_>-]*+(?:nao se aplica|nao identificad[oa](?: na sessao)?"
         + "|sem gmud nesta sessao|n/?a)?[\\s*_.-]*");
-    private static final Pattern DISCARDED = Pattern.compile("(?m)^###[ \\t]+.*(?:n[ãa]o funcion|descartad).*$",
+    private static final Pattern DISCARDED = Pattern.compile("(?m)^###[ \\t]++.*(?:n[ãa]o funcion|descartad).*$",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-    private static final Pattern CODE_BLOCK = Pattern.compile("(?ms)^```[ \\t]*(\\w*)[^\\n]*\\n(.*?)^```[ \\t]*$");
+    private static final Pattern CODE_BLOCK = Pattern.compile("```[ \\t]*+(\\w*+)[^\\n]*+");
     private static final Pattern SQL = Pattern.compile("(?i)(?:\\w*sql|oracle|postgres\\w*)");
     private static final Pattern STATEMENT = Pattern.compile("(?i)\\s*(?:select|with|insert|update|delete|merge)\\s");
     private static final Pattern RESULT = Pattern.compile("(?is)\\A[\\s*_-]*resultado"
@@ -198,19 +198,19 @@ public class TicketReportParser {
     /** The purpose comes before each block and the result after it. What is not SQL goes to the commands. */
     private static List<CaseQueryDto> queries(String section, List<Stack> stack, List<String> commands) {
         List<CaseQueryDto> queries = new ArrayList<>();
-        Matcher block = CODE_BLOCK.matcher(section);
+        Matcher result = RESULT.matcher(section);
         int start = 0;
-        while (block.find(start)) {
+        CodeBlock block;
+        while ((block = CodeBlock.next(section, start, CODE_BLOCK)) != null) {
             String purpose = value(section.substring(start, block.start()).replaceFirst("(?m)^###.*$", ""));
-            Matcher result = RESULT.matcher(section.substring(block.end()));
-            String after = result.find() ? value(result.group()) : null;
-            start = after == null ? block.end() : block.end() + result.end();
-            if (!block.group(2).isBlank() && (SQL.matcher(block.group(1)).matches()
-                    || block.group(1).isEmpty() && STATEMENT.matcher(block.group(2)).lookingAt())) {
-                queries.add(new CaseQueryDto(CaseMarkdownParser.dialect(block.group(1), stack), block.group(2).strip(),
+            String after = result.region(block.end(), section.length()).find() ? value(result.group()) : null;
+            start = after == null ? block.end() : result.end();
+            if (!block.content().isBlank() && (SQL.matcher(block.language()).matches()
+                    || block.language().isEmpty() && STATEMENT.matcher(block.content()).lookingAt())) {
+                queries.add(new CaseQueryDto(CaseMarkdownParser.dialect(block.language(), stack), block.content().strip(),
                     join(purpose, after)));
             } else {
-                commands.add(join(purpose, block.group(), after));
+                commands.add(join(purpose, section.substring(block.start(), block.end()), after));
             }
         }
         String rest = value(section.substring(start).replaceFirst("(?m)^###.*$", ""));

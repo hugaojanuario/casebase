@@ -16,6 +16,7 @@ import dev.casebase.commons.exception.BusinessRuleException;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseQueryDto;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
 import dev.casebase.knowledge.domain.supportcase.enums.Stack;
+import dev.casebase.knowledge.infra.text.Headings;
 import org.springframework.stereotype.Component;
 
 /**
@@ -55,11 +56,13 @@ public class FreeFormCaseParser {
 
     private static final int MAX_TITLE = 500;
     private static final int MAX_REF = 200;
-    private static final Pattern HEADING = Pattern.compile("(#{1,6})[ \\t]+(.+?)[ \\t]*#*[ \\t]*");
+    private static final Pattern HEADING = Pattern.compile("(#{1,6})[ \\t]++(.+)");
     private static final Pattern BOLD_HEADING = Pattern.compile("(?:\\*\\*|__)([^*_]{2,80}?):?(?:\\*\\*|__):?[ \\t]*");
     private static final int BOLD_LEVEL = 7;
     private static final Pattern FILE = Pattern.compile("(?:[\\w.@-]+[/\\\\])*[\\w.@-]+\\.(?:java|kt|php|ts|js|html|s?css|sql"
         + "|pks|pkb|prc|xml|ya?ml|properties|json|twig|sh|cs|py|go)\\b");
+    /** No path is this long, and looking for files inside such a word would take quadratic time. */
+    private static final Pattern LONG_WORD = Pattern.compile("(?<![\\w.@/\\\\-])[\\w.@/\\\\-]{501,}+");
     private static final Map<Stack, Pattern> STACKS = stacks();
 
     public CaseRequestDto parse(String markdown, String name) {
@@ -115,7 +118,7 @@ public class FreeFormCaseParser {
             Matcher bold = BOLD_HEADING.matcher(line);
             boolean marked = !fenced && heading.matches();
             if (marked || !fenced && bold.matches()) {
-                String name = marked ? heading.group(2) : bold.group(1);
+                String name = marked ? Headings.text(heading.group(2)) : bold.group(1);
                 int newLevel = marked ? heading.group(1).length() : BOLD_LEVEL;
                 if (title == null && newLevel == 1) {
                     title = name.replaceAll("[*`_]{2,}|`", "").strip();
@@ -145,7 +148,7 @@ public class FreeFormCaseParser {
             parts.add(lessons);
         }
         String files = notes.get(Section.FILES);
-        if (files != null && FILE.matcher(files).replaceAll("").chars().anyMatch(Character::isLetter)) {
+        if (files != null && FILE.matcher(withoutLongWords(files)).replaceAll("").chars().anyMatch(Character::isLetter)) {
             parts.add(files);
         }
         String sql = notes.get(Section.QUERIES);
@@ -158,12 +161,16 @@ public class FreeFormCaseParser {
     static List<String> files(String section) {
         Set<String> files = new LinkedHashSet<>();
         if (section != null) {
-            Matcher m = FILE.matcher(section);
+            Matcher m = FILE.matcher(withoutLongWords(section));
             while (m.find()) {
                 files.add(m.group().replace('\\', '/'));
             }
         }
         return List.copyOf(files);
+    }
+
+    private static String withoutLongWords(String text) {
+        return LONG_WORD.matcher(text).replaceAll("x");
     }
 
     static List<Stack> stackOf(String text) {

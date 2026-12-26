@@ -1,10 +1,14 @@
 package dev.casebase.codemap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SymbolExtractorTest {
 
@@ -61,6 +65,24 @@ class SymbolExtractorTest {
             END;
             create table [dbo].[Invoice] (id int);
             """).symbols()).containsExactly("PKG_BILLING", "close_month", "Invoice");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"  a(\n", "  a():x\n", "public ", "public \n", "  public <a\n", "  public a      "})
+    void aHostileFileDoesNotHoldTheWorker(String part) {
+        String source = part.repeat(500_000 / part.length()) + "\nclass Last {}";
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            extractor.extract("a.ts", source);
+            assertThat(extractor.extract("A.java", source).symbols()).contains("Last");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\n", "<", "/**"})
+    void aHostileCommentDoesNotHoldTheWorker(String part) {
+        String source = "/**" + part.repeat(500_000 / part.length()) + "x*/\nclass A {}";
+        assertTimeoutPreemptively(Duration.ofSeconds(10),
+            () -> assertThat(extractor.extract("A.java", source).symbols()).containsExactly("A"));
     }
 
     @ParameterizedTest

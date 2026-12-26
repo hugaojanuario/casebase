@@ -1,7 +1,9 @@
 package dev.casebase.knowledge.domain.supportcase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.time.LocalDate;
 
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
@@ -144,6 +146,17 @@ class TicketReportParserTest {
         assertThat(c.symptom()).isEqualTo("Tela branca");
         assertThat(c.solution()).isEqualTo("Nenhuma alteração registrada.");
         assertThat(c.queries()).isEmpty();
+    }
+
+    @Test
+    void aHostileTextDoesNotHoldTheServer() {
+        int size = 500_000;
+        String start = "# Chamado 9\n## 2. Problema relatado\nx\n## 5. Causa raiz\n" + "*".repeat(size) + "x\n## 7. Queries\n";
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            assertThat(parser.parse(start + "```sql\n".repeat(size / 7)).queries()).isEmpty();
+            assertThat(parser.parse(start + "###" + " ".repeat(size) + "x").queries()).isEmpty();
+            assertThat(parser.parse(start + "```sql\nselect 1\n```\n".repeat(size / 20)).queries()).hasSize(size / 20);
+        });
     }
 
     @Test

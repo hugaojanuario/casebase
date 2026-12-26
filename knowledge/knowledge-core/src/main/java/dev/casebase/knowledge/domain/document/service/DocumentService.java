@@ -18,6 +18,7 @@ import dev.casebase.knowledge.domain.document.Document;
 import dev.casebase.knowledge.domain.document.repository.DocumentPath;
 import dev.casebase.knowledge.domain.document.repository.DocumentRepository;
 import dev.casebase.knowledge.infra.messaging.OutboxRepository;
+import dev.casebase.knowledge.infra.text.Headings;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ public class DocumentService {
 
     private static final int MAX_PATH = 500;
     private static final int MAX_TITLE = 500;
-    private static final Pattern HEADING = Pattern.compile("(?m)^#{1,2}[ \\t]+(.+?)[ \\t]*#*$");
+    private static final Pattern HEADING = Pattern.compile("(?m)^#{1,2}[ \\t]++(.+)$");
 
     private final DocumentRepository documents;
     private final ChunkRepository chunks;
@@ -104,7 +105,7 @@ public class DocumentService {
 
     private static String title(String content, String path) {
         Matcher heading = HEADING.matcher(content);
-        String title = heading.find() ? heading.group(1) : path.substring(path.lastIndexOf('/') + 1);
+        String title = heading.find() ? Headings.text(heading.group(1)) : path.substring(path.lastIndexOf('/') + 1);
         return title.length() > MAX_TITLE ? title.substring(0, MAX_TITLE) : title;
     }
 }
