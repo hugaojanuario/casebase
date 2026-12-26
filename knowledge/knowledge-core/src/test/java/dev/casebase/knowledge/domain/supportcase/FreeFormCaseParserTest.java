@@ -2,6 +2,9 @@ package dev.casebase.knowledge.domain.supportcase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
 
 import dev.casebase.commons.exception.BusinessRuleException;
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
@@ -53,6 +56,18 @@ class FreeFormCaseParserTest {
         });
         assertThat(c.lessons()).contains("## Deploy", "Janela das 22h.", "trava");
         assertThat(c.stack()).containsExactly(Stack.PHP, Stack.ORACLE);
+    }
+
+    @Test
+    void aHostileTextDoesNotHoldTheServer() {
+        int size = 500_000;
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            assertThat(parser.parse("# Title" + " ".repeat(size) + "end ##\ntext", "a.md").title()).startsWith("Title");
+            for (String word : new String[] {"a", "a.", "a/"}) {
+                CaseRequestDto c = parser.parse("# T\n## Files\n" + word.repeat(size / word.length()) + "\nb/C.java", "a.md");
+                assertThat(c.filesChanged()).containsExactly("b/C.java");
+            }
+        });
     }
 
     @Test

@@ -13,11 +13,14 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import dev.casebase.commons.security.ApiKeyFilter;
 import dev.casebase.triage.FakeChatModel;
 import dev.casebase.triage.FakeGithub;
 import dev.casebase.triage.IntegrationTest;
 import dev.casebase.triage.domain.triage.service.IssueCommentService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
@@ -78,6 +81,29 @@ class GithubWebhookTest {
         String body = issue("acme/shop", 8);
         send(body, sign(body, "guess")).andExpect(status().isUnauthorized());
         assertThat(tickets("acme/shop#8")).isZero();
+    }
+
+    @Test
+    void refusesABodyLargerThanAnIssue() throws Exception {
+        String body = issue("acme/shop", 10) + " ".repeat(1024 * 1024);
+        send(body, sign(body, "hook-secret")).andExpect(status().isContentTooLarge());
+        assertThat(tickets("acme/shop#10")).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/tickets,acme/shop#11", "/tickets?source=GITHUB,acme/shop#11", "/tickets?source=GITHUB,someone/else#11",
+        "/triages,ACME/shop#11"})
+    void aPersonalKeyCannotWriteTheTicketOfAnIssue(String path, String externalRef) throws Exception {
+        mvc.perform(post(path).header(ApiKeyFilter.HEADER, "cb_ana").contentType("application/json")
+            .content("{\"externalRef\":\"%s\",\"description\":\"forged\"}".formatted(externalRef)))
+            .andExpect(status().isForbidden());
+        assertThat(tickets(externalRef)).isZero();
+    }
+
+    @Test
+    void aPersonalKeyStillSavesItsOwnTickets() throws Exception {
+        mvc.perform(post("/tickets").header(ApiKeyFilter.HEADER, "cb_ana").contentType("application/json")
+            .content("{\"externalRef\":\"T-11\",\"description\":\"Export fails\"}")).andExpect(status().isCreated());
     }
 
     @Test

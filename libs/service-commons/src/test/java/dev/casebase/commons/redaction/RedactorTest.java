@@ -1,7 +1,9 @@
 package dev.casebase.commons.redaction;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,8 @@ class RedactorTest {
         use Server=db1;Database=x;User Id=sa;Password=y  | use [CONNECTION_STRING]
         git https://bob:hunter2@git.example.com/r        | git https://[SECRET]@git.example.com/r
         DB_PASSWORD=hunter2 set                          | DB_PASSWORD=[SECRET] set
+        my-db-password-prod=hunter2 set                  | my-db-password-prod=[SECRET] set
+        a@b.com%c@d.com, (-x.y@d-e.com.br).              | [EMAIL]%[EMAIL], (-[EMAIL]).
         senha: hunter2                                   | senha: [SECRET]
         "apiKey": "abc123"                               | "apiKey": [SECRET]
         Authorization: Bearer abcdef1234567890           | Authorization: Bearer [TOKEN]
@@ -58,6 +62,14 @@ class RedactorTest {
     })
     void keepsTechnicalText(String input) {
         assertThat(redactor.redact(input)).isEqualTo(input);
+    }
+
+    /** Any of these used to take from many seconds to hours. */
+    @ParameterizedTest
+    @ValueSource(strings = {"a", "a.", "a+", "a@", "a@a.", "password", "password-", "server=", "-eyJa", "-----BEGIN PRIVATE KEY-----"})
+    void aHostileTextDoesNotHoldTheServer(String part) {
+        String text = part.repeat(500_000 / part.length());
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> redactor.redact(text));
     }
 
     @Test

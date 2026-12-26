@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -71,7 +72,7 @@ public class DocumentApiController {
     @PostMapping(path = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Save a Markdown file; the same path replaces it")
-    DocumentSummaryDto importFile(@RequestParam MultipartFile file, @RequestParam @NotBlank String path)
+    DocumentSummaryDto importFile(@RequestParam MultipartFile file, @RequestParam @NotBlank @Size(max = 1000) String path)
             throws IOException {
         return new DocumentSummaryDto(service.register(path, TextDecoder.decode(file.getBytes())));
     }

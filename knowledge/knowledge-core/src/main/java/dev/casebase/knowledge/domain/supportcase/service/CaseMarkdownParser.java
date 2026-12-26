@@ -48,8 +48,8 @@ public class CaseMarkdownParser {
     }
 
     static final Pattern FRONT_MATTER = Pattern.compile("\\A---\\n(.*?)\\n---[ \\t]*(?:\\n|\\z)", Pattern.DOTALL);
-    private static final Pattern SQL_BLOCK = Pattern.compile("(?ms)^```[ \\t]*(\\w*)[ \\t]*\\n(.*?)^```[ \\t]*$");
-    private static final Pattern LIST_ITEM = Pattern.compile("(?m)^\\s*[-*]\\s+`?([^`\\n]+?)`?\\s*$");
+    private static final Pattern SQL_BLOCK = Pattern.compile("```[ \\t]*+(\\w*+)[ \\t]*+");
+    private static final Pattern LIST_ITEM = Pattern.compile("(?m)^[ \\t]*+[-*][ \\t]++`?+([^`\\n]++)`?+[ \\t]*+$");
 
     public CaseRequestDto parse(String markdown) {
         String text = normalize(markdown);
@@ -101,8 +101,10 @@ public class CaseMarkdownParser {
     }
 
     static Map<?, ?> metadata(String yaml) {
+        LoaderOptions options = new LoaderOptions();
+        options.setMaxAliasesForCollections(0); // a few lines of nested aliases become gigabytes of text
         try {
-            Object value = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+            Object value = new Yaml(new SafeConstructor(options)).load(yaml);
             if (value instanceof Map<?, ?> map) {
                 return map;
             }
@@ -126,13 +128,13 @@ public class CaseMarkdownParser {
     static List<CaseQueryDto> queries(String section, List<Stack> stack) {
         List<CaseQueryDto> queries = new ArrayList<>();
         if (section != null) {
-            Matcher m = SQL_BLOCK.matcher(section);
             int previousEnd = 0;
-            while (m.find()) {
-                String description = section.substring(previousEnd, m.start()).strip();
-                previousEnd = m.end();
-                if (!m.group(2).isBlank()) {
-                    queries.add(new CaseQueryDto(dialect(m.group(1), stack), m.group(2).strip(),
+            CodeBlock block;
+            while ((block = CodeBlock.next(section, previousEnd, SQL_BLOCK)) != null) {
+                String description = section.substring(previousEnd, block.start()).strip();
+                previousEnd = block.end();
+                if (!block.content().isBlank()) {
+                    queries.add(new CaseQueryDto(dialect(block.language(), stack), block.content().strip(),
                         description.isEmpty() ? null : description));
                 }
             }

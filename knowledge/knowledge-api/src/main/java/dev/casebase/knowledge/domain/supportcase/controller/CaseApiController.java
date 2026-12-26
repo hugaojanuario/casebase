@@ -25,6 +25,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -98,7 +99,7 @@ public class CaseApiController {
 
     @PostMapping(path = "/import-notes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Import notes written in any format; the same path updates the case")
-    ResponseEntity<CaseResponseDto> importNotes(@RequestParam MultipartFile file, @RequestParam @NotBlank String path)
+    ResponseEntity<CaseResponseDto> importNotes(@RequestParam MultipartFile file, @RequestParam @NotBlank @Size(max = 1000) String path)
             throws IOException {
         return created(service.importNotes(TextDecoder.decode(file.getBytes()), path));
     }

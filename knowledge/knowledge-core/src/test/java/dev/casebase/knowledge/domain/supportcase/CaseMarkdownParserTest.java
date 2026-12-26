@@ -2,7 +2,9 @@ package dev.casebase.knowledge.domain.supportcase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.time.LocalDate;
 
 import dev.casebase.knowledge.domain.supportcase.dtos.CaseRequestDto;
@@ -101,6 +103,34 @@ class CaseMarkdownParserTest {
         assertThat(c.rootCause()).isEqualTo("Cookie domain.");
         assertThat(c.filesChanged()).containsExactly("config/session.php");
         assertThat(c.queries()).isEmpty();
+    }
+
+    /** Sixteen lines like these become gigabytes when the tags are written as text. */
+    @Test
+    void refusesNestedAliases() {
+        assertThatThrownBy(() -> parser.parse("""
+            ---
+            a: &a [x, x]
+            b: &b [*a, *a]
+            tags: [*b, *b]
+            ---
+            # T
+            ## Symptom
+            x
+            ## Solution
+            y""")).isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    void aHostileTextDoesNotHoldTheServer() {
+        String start = "---\nid: 1\n---\n# T\n## Symptom\nx\n## Solution\ny\n";
+        int size = 500_000;
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            assertThat(parser.parse(start + "## Changed files\nx" + "\n".repeat(size) + "- a.java").filesChanged())
+                .containsExactly("a.java");
+            assertThat(parser.parse(start + "## Changed files\n- a" + " ".repeat(size) + "`b").filesChanged()).isEmpty();
+            assertThat(parser.parse(start + "## Queries\n" + "```sql\n".repeat(size / 7)).queries()).isEmpty();
+        });
     }
 
     @ParameterizedTest

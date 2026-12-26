@@ -1,5 +1,8 @@
 package dev.casebase.triage.domain.ticket.controller;
 
+import java.io.IOException;
+import java.io.InputStream;
+
 import dev.casebase.triage.domain.ticket.Ticket;
 import dev.casebase.triage.domain.ticket.dtos.GithubIssueEventDto;
 import dev.casebase.triage.domain.ticket.enums.TicketSource;
@@ -12,7 +15,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.PropertyNamingStrategies;
@@ -22,6 +24,9 @@ import tools.jackson.databind.json.JsonMapper;
 @RestController
 @Tag(name = "Tickets")
 public class GithubWebhookController {
+
+    /** Anyone may send a body here, and it is read before its signature is known. GitHub limits an issue to 64 KB of text. */
+    private static final int MAX_BODY = 1024 * 1024;
 
     private final WebhookSignature signature;
     private final GithubProperties github;
@@ -40,9 +45,13 @@ public class GithubWebhookController {
 
     @PostMapping("/webhooks/github")
     @Operation(summary = "Receive opened issues from GitHub and queue their triage")
-    ResponseEntity<Void> receive(@RequestBody byte[] body,
+    ResponseEntity<Void> receive(InputStream content,
             @RequestHeader(name = "X-Hub-Signature-256", required = false) String hash,
-            @RequestHeader(name = "X-GitHub-Event", defaultValue = "") String type) {
+            @RequestHeader(name = "X-GitHub-Event", defaultValue = "") String type) throws IOException {
+        byte[] body = content.readNBytes(MAX_BODY + 1);
+        if (body.length > MAX_BODY) {
+            return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).build();
+        }
         if (!signature.matches(body, hash)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

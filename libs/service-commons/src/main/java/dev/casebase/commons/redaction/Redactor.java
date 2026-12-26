@@ -19,20 +19,22 @@ public class Redactor {
     }
 
     // Order matters: connection strings and tokens go first because they may contain e-mails, IPs or passwords.
+    // The text comes from anyone who writes a ticket, so no rule may scan the rest of it again from each position: runs
+    // are possessive, start only at their beginning or have a maximum length.
     private static final List<Rule> DEFAULT_RULES = List.of(
-        new Rule("(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", "[TOKEN]"),
+        new Rule("(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.{0,8000}?-----END [A-Z ]*PRIVATE KEY-----", "[TOKEN]"),
         new Rule("(?i)\\bjdbc:[^\\s\"'`<>]+", "[CONNECTION_STRING]"),
         new Rule("(?i)\\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\\+srv)?|rediss?|amqps?|sqlserver|oracle)"
             + "://[^\\s\"'`<>]+", "[CONNECTION_STRING]"),
-        new Rule("(?i)\\b(?:server|data source)\\s*=[^\\n\"'`;]+;[^\\n\"'`]*", "[CONNECTION_STRING]"),
-        new Rule("(?i)(\\b[a-z][a-z0-9+.-]*://)[^\\s/@:]+:[^\\s/@]+@", "$1[SECRET]@"),
-        new Rule("\\beyJ[\\w-]+\\.[\\w-]+\\.[\\w-]*", "[TOKEN]"),
+        new Rule("(?i)\\b(?:server|data source)\\s*=[^\\n\"'`;]{1,500}+;[^\\n\"'`]*", "[CONNECTION_STRING]"),
+        new Rule("(?i)(\\b[a-z][a-z0-9+.-]{0,30}://)[^\\s/@:]+:[^\\s/@]+@", "$1[SECRET]@"),
+        new Rule("(?<![\\w-])(?=[\\w-]++\\.[\\w-]++\\.)([\\w-]*?)\\beyJ[\\w-]++\\.[\\w-]++\\.[\\w-]*", "$1[TOKEN]"),
         new Rule("\\b(?:gh[pousr]_\\w{20,}|github_pat_\\w{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[abprs]-[\\w-]{10,}"
             + "|sk-[\\w-]{20,}|AIza[\\w-]{35})", "[TOKEN]"),
         new Rule("(?i)\\b(bearer|basic)\\s+[\\w.~+/-]{12,}=*", "$1 [TOKEN]"),
-        new Rule("(?i)([\\w-]*(?:password|passwd|pwd|senha|secret|token|api[_-]?key|access[_-]?key)[\\w-]*[\"']?"
+        new Rule("(?i)(?<![\\w-])((?=[\\w-]*(?:password|passwd|pwd|senha|secret|token|api[_-]?key|access[_-]?key))[\\w-]++[\"']?"
             + "\\s*(?:=>|[:=])\\s*)(?!\\[)(?:\"[^\"\\n]*\"|'[^'\\n]*'|[^\\s,;&\"')]+)", "$1[SECRET]"),
-        new Rule("(?i)\\b[\\w.%+-]+@[\\w-]+(?:\\.[\\w-]+)+\\b", "[EMAIL]"),
+        new Rule("(?:\\G|(?<![\\w.%+-]))([.%+-]*+)[\\w.%+-]++@[\\w-]+\\.[\\w-][\\w.-]*(?<=\\w)", "$1[EMAIL]"),
         new Rule("(?i)\\b[a-z0-9]{2}\\.[a-z0-9]{3}\\.[a-z0-9]{3}/[a-z0-9]{4}-\\d{2}\\b", "[CNPJ]"),
         new Rule("\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b", "[CPF]"),
         new Rule(Pattern.compile("(?<![\\w.])\\d{14}(?![\\w.])"), "[CNPJ]", Redactor::isCnpj),

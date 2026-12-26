@@ -10,11 +10,12 @@ import java.util.stream.Collectors;
  */
 public final class ExactTerms {
 
+    /** Each word is tried only from its beginning, or a long one would take quadratic time. */
     private static final Pattern TERM = Pattern.compile("""
-        \\w+(?:\\.\\w+)+\
-        |\\w*[a-z][A-Z]\\w*\
-        |\\w*[A-Za-z0-9]_\\w+\
-        |[A-Za-z]+-?\\d[\\w-]*\
+        (?<!\\w)\\w+(?:\\.\\w+)+\
+        |(?<!\\w)\\w*[a-z][A-Z]\\w*\
+        |(?<!\\w)\\w*[A-Za-z0-9]_\\w+\
+        |(?<![A-Za-z])[A-Za-z]+-?\\d[\\w-]*\
         |\\b[A-Z]{3,}\\b""");
 
     private ExactTerms() {
